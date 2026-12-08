@@ -1,12 +1,9 @@
-'use strict';
+import path from 'node:path';
+import express from 'express';
+import request from 'supertest';
+import nunjucks from '../index.js';
 
-var path = require('path');
-var express = require('express');
-var expect = globalThis.expect;
-var request = require('supertest');
-var nunjucks = require('../index.js');
-
-var VIEWS = path.join(__dirname, '../samples/express/views');
+var VIEWS = path.join(import.meta.dirname, '../samples/express/views');
 
 describe('express', function() {
   var app;
@@ -22,24 +19,22 @@ describe('express', function() {
     expect(app.settings.nunjucksEnv).toBe(env);
   });
 
-  it('should render a view with extension', function(done) {
+  it('should render a view with extension', async function() {
     app.get('/', function(req, res) {
       res.render('about.html');
     });
-    request(app)
+    await request(app)
       .get('/')
-      .expect(/This is just the about page/)
-      .end(done);
+      .expect(/This is just the about page/);
   });
 
-  it('should render a view without extension', function(done) {
+  it('should render a view without extension', async function() {
     app.get('/', function(req, res) {
       res.render('about');
     });
     app.set('view engine', 'html');
-    request(app)
+    await request(app)
       .get('/')
-      .expect(/This is just the about page/)
-      .end(done);
+      .expect(/This is just the about page/);
   });
 });

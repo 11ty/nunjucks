@@ -1,11 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { serveTestTemplates } from './tests/serve-templates-plugin.mjs';
 
-// These tests carry a Mocha-era structure (UMD/IIFE bodies, `done` callbacks,
-// `this.skip()`), bridged to Vitest by tests/vitest.setup.js. The same files run
-// in two projects: against index.js under Node, and against browser.js under a
-// real browser via Playwright.
+// The same files run against index.js under Node and against browser.js (aliased) in a real browser.
 
 // Node runs every spec. core/express/precompile are Node-only.
 const NODE_FILES = [
@@ -46,20 +44,18 @@ export default defineConfig({
           globals: true,
           environment: 'node',
           include: NODE_FILES,
-          setupFiles: ['./tests/vitest.setup.js', './tests/vitest.setup.node.js'],
+          setupFiles: ['./tests/vitest.setup.node.js'],
         },
       },
       {
         plugins: [serveTestTemplates()],
+        resolve: {
+          alias: [{ find: /^\.\.\/index\.js$/, replacement: fileURLToPath(new URL('./browser.js', import.meta.url)) }],
+        },
         test: {
           name: 'browser',
           globals: true,
           include: BROWSER_FULL_FILES,
-          setupFiles: [
-            './tests/vitest.setup.js',
-            './tests/vitest.setup.browser-full.js',
-            './tests/util.cjs',
-          ],
           browser: {
             enabled: true,
             provider: playwright(),

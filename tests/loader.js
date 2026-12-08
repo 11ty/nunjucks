@@ -1,156 +1,129 @@
-(function() {
-  'use strict';
+import nunjucks from '../index.js';
+import { WebLoader } from '../src/web-loaders.js';
+import { templatesPath, isBrowser } from './util.js';
 
-  var expect,
-    Environment,
-    WebLoader,
-    FileSystemLoader,
-    NodeResolveLoader,
-    templatesPath;
+const {Environment, FileSystemLoader, NodeResolveLoader} = nunjucks;
 
-  if (typeof require !== 'undefined') {
-    expect = globalThis.expect;
-    Environment = require('../src/environment').Environment;
-    WebLoader = require('../src/web-loaders').WebLoader;
-    FileSystemLoader = require('../src/node-loaders').FileSystemLoader;
-    NodeResolveLoader = require('../src/node-loaders').NodeResolveLoader;
-    templatesPath = 'tests/templates';
-  } else {
-    expect = globalThis.expect;
-    Environment = nunjucks.Environment;
-    WebLoader = nunjucks.WebLoader;
-    FileSystemLoader = nunjucks.FileSystemLoader;
-    NodeResolveLoader = nunjucks.NodeResolveLoader;
-    templatesPath = '/test-templates';
+describe('loader', function() {
+  it('should allow a simple loader to be created', async function() {
+    // From Docs: http://mozilla.github.io/nunjucks/api.html#writing-a-loader
+    // We should be able to create a loader that only exposes getSource
+    var env, parent;
+
+    function MyLoader() {
+      // configuration
+    }
+
+    MyLoader.prototype.getSource = function() {
+      return {
+        src: 'Hello World',
+        path: '/tmp/somewhere'
+      };
+    };
+
+    env = new Environment(new MyLoader(templatesPath));
+    parent = env.getTemplate('fake.njk');
+    expect(await parent.render()).toBe('Hello World');
+  });
+
+  it('should catch loader error', async function() {
+    // From Docs: http://mozilla.github.io/nunjucks/api.html#writing-a-loader
+    // We should be able to create a loader that only exposes getSource
+    var env;
+
+    function MyLoader() {
+      // configuration
+      this.async = true;
+    }
+
+    MyLoader.prototype.getSource = function(s, cb) {
+      setTimeout(function() {
+        cb(new Error('test'));
+      }, 1);
+    };
+
+    env = new Environment(new MyLoader(templatesPath));
+    const [err, parent] = await new Promise((resolve) => {
+      env.getTemplate('fake.njk', (...args) => resolve(args));
+    });
+    expect(err).toBeInstanceOf(Error);
+    expect(parent).toBe(undefined);
+  });
+
+  describe('WebLoader', function() {
+    it('should have default opts for WebLoader', function() {
+      var webLoader = new WebLoader(templatesPath);
+      expect(webLoader).toBeInstanceOf(WebLoader);
+      expect(webLoader.useCache).toBe(false);
+      expect(webLoader.async).toBe(false);
+    });
+
+    it.skipIf(!isBrowser)('should emit a "load" event', function() {
+      var loader = new WebLoader(templatesPath);
+      var loaded;
+      loader.on('load', function(name) {
+        loaded = name;
+      });
+      loader.getSource('simple-base.njk');
+      expect(loaded).toBe('simple-base.njk');
+    });
+  });
+
+  if (typeof FileSystemLoader !== 'undefined') {
+    describe('FileSystemLoader', function() {
+      it('should have default opts', function() {
+        var loader = new FileSystemLoader(templatesPath);
+        expect(loader).toBeInstanceOf(FileSystemLoader);
+        expect(loader.noCache).toBe(false);
+      });
+
+      it('should emit a "load" event', function() {
+        var loader = new FileSystemLoader(templatesPath);
+        var loaded;
+        loader.on('load', function(name) {
+          loaded = name;
+        });
+        loader.getSource('simple-base.njk');
+        expect(loaded).toBe('simple-base.njk');
+      });
+    });
   }
 
-  describe('loader', function() {
-    it('should allow a simple loader to be created', async function() {
-      // From Docs: http://mozilla.github.io/nunjucks/api.html#writing-a-loader
-      // We should be able to create a loader that only exposes getSource
-      var env, parent;
+  if (typeof NodeResolveLoader !== 'undefined') {
+    describe('NodeResolveLoader', function() {
+      it('should have default opts', function() {
+        var loader = new NodeResolveLoader();
+        expect(loader).toBeInstanceOf(NodeResolveLoader);
+        expect(loader.noCache).toBe(false);
+      });
 
-      function MyLoader() {
-        // configuration
-      }
+      it('should emit a "load" event', function() {
+        var loader = new NodeResolveLoader();
+        var loaded;
+        loader.on('load', function(name) {
+          loaded = name;
+        });
+        loader.getSource('dummy-pkg/simple-template.html');
+        expect(loaded).toBe('dummy-pkg/simple-template.html');
+      });
 
-      MyLoader.prototype.getSource = function() {
-        return {
-          src: 'Hello World',
-          path: '/tmp/somewhere'
-        };
-      };
+      it('should render templates', async function() {
+        var env = new Environment(new NodeResolveLoader());
+        var tmpl = env.getTemplate('dummy-pkg/simple-template.html');
+        expect(await tmpl.render({foo: 'foo'})).toBe('foo');
+      });
 
-      env = new Environment(new MyLoader(templatesPath));
-      parent = env.getTemplate('fake.njk');
-      expect(await parent.render()).toBe('Hello World');
-    });
+      it('should not allow directory traversal', function() {
+        var loader = new NodeResolveLoader();
+        var dummyPkgPath = require.resolve('dummy-pkg/simple-template.html');
+        expect(loader.getSource(dummyPkgPath)).toBe(null);
+      });
 
-    it('should catch loader error', function(done) {
-      // From Docs: http://mozilla.github.io/nunjucks/api.html#writing-a-loader
-      // We should be able to create a loader that only exposes getSource
-      var env;
-
-      function MyLoader() {
-        // configuration
-        this.async = true;
-      }
-
-      MyLoader.prototype.getSource = function(s, cb) {
-        setTimeout(function() {
-          cb(new Error('test'));
-        }, 1);
-      };
-
-      env = new Environment(new MyLoader(templatesPath));
-      env.getTemplate('fake.njk', function(err, parent) {
-        expect(err).toBeInstanceOf(Error);
-        expect(parent).toBe(undefined);
-
-        done();
+      it('should return null if no match', function() {
+        var loader = new NodeResolveLoader();
+        var tmplName = 'dummy-pkg/does-not-exist.html';
+        expect(loader.getSource(tmplName)).toBe(null);
       });
     });
-
-    describe('WebLoader', function() {
-      it('should have default opts for WebLoader', function() {
-        var webLoader = new WebLoader(templatesPath);
-        expect(webLoader).toBeInstanceOf(WebLoader);
-        expect(webLoader.useCache).toBe(false);
-        expect(webLoader.async).toBe(false);
-      });
-
-      it('should emit a "load" event', function(done) {
-        var loader = new WebLoader(templatesPath);
-
-        if (typeof window === 'undefined') {
-          this.skip();
-        }
-
-        loader.on('load', function(name, source) {
-          expect(name).toBe('simple-base.njk');
-          done();
-        });
-
-        loader.getSource('simple-base.njk');
-      });
-    });
-
-    if (typeof FileSystemLoader !== 'undefined') {
-      describe('FileSystemLoader', function() {
-        it('should have default opts', function() {
-          var loader = new FileSystemLoader(templatesPath);
-          expect(loader).toBeInstanceOf(FileSystemLoader);
-          expect(loader.noCache).toBe(false);
-        });
-
-        it('should emit a "load" event', function(done) {
-          var loader = new FileSystemLoader(templatesPath);
-          loader.on('load', function(name, source) {
-            expect(name).toBe('simple-base.njk');
-            done();
-          });
-
-          loader.getSource('simple-base.njk');
-        });
-      });
-    }
-
-    if (typeof NodeResolveLoader !== 'undefined') {
-      describe('NodeResolveLoader', function() {
-        it('should have default opts', function() {
-          var loader = new NodeResolveLoader();
-          expect(loader).toBeInstanceOf(NodeResolveLoader);
-          expect(loader.noCache).toBe(false);
-        });
-
-        it('should emit a "load" event', function(done) {
-          var loader = new NodeResolveLoader();
-          loader.on('load', function(name, source) {
-            expect(name).toBe('dummy-pkg/simple-template.html');
-            done();
-          });
-
-          loader.getSource('dummy-pkg/simple-template.html');
-        });
-
-        it('should render templates', async function() {
-          var env = new Environment(new NodeResolveLoader());
-          var tmpl = env.getTemplate('dummy-pkg/simple-template.html');
-          expect(await tmpl.render({foo: 'foo'})).toBe('foo');
-        });
-
-        it('should not allow directory traversal', function() {
-          var loader = new NodeResolveLoader();
-          var dummyPkgPath = require.resolve('dummy-pkg/simple-template.html');
-          expect(loader.getSource(dummyPkgPath)).toBe(null);
-        });
-
-        it('should return null if no match', function() {
-          var loader = new NodeResolveLoader();
-          var tmplName = 'dummy-pkg/does-not-exist.html';
-          expect(loader.getSource(tmplName)).toBe(null);
-        });
-      });
-    }
-  });
-}());
+  }
+});
