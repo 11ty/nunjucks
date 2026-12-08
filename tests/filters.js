@@ -822,6 +822,11 @@ describe('filter', function() {
           '<!-- <p>and some comments</p> -->'
       },
       'an example link to a webpage');
+    equal('{{ html | striptags }}', { html: r.markSafe('a<img src="x>" onerror=alert(1)>b &copy; &amp; c') },
+      'a&quot; onerror=alert(1)&gt;b &copy; &amp; c');
+    equal('{{ html | safe | striptags }}', { html: '<p>it\'s "quoted" &amp; fine</p>' },
+      'it&#39;s &quot;quoted&quot; &amp; fine');
+    equal('{{ html | striptags }}', { html: '<p>a & b</p>' }, 'a &amp; b');
     equal('{{ undefined | striptags }}', '');
     equal('{{ null | striptags }}', '');
     equal('{{ nothing | striptags }}', '');

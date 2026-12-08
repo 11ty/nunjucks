@@ -441,8 +441,19 @@ function striptags(input, preserveLinebreaks) {
   } else {
     res = trimmedInput.replace(/\s+/gi, ' ');
   }
-  return r.copySafeness(input, res);
+  if (r.isSafeString(input)) {
+    // Safe input skips autoescape, so neutralize leftover markup but keep `&` so existing entities stay intact.
+    return r.markSafe(res.replace(/[<>"']/g, (ch) => residueEscapes[ch]));
+  }
+  return res;
 }
+
+const residueEscapes = {
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\'': '&#39;',
+};
 
 function title(str) {
   str = normalize(str, '');
