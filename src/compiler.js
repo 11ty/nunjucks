@@ -71,10 +71,17 @@ class Compiler extends Obj {
     // Render functions are async: async work is awaited inline rather than
     // threaded through callbacks, and the rendered string is returned.
     this._emitLine(`async function ${name}(env, context, frame, runtime) {`);
-    this._emitLine(`var lineno = ${node.lineno};`);
-    this._emitLine(`var colno = ${node.colno};`);
+    // The root has no useful position, so it starts at 0 and the error shows no line.
+    const isRoot = node instanceof nodes.Root;
+    this._emitLine(`var lineno = ${isRoot ? 0 : node.lineno + 1};`);
+    this._emitLine(`var colno = ${isRoot ? 0 : node.colno + 1};`);
     this._emitLine(`var ${this.buffer} = "";`);
     this._emitLine('try {');
+  }
+
+  // Track the 1-based position at runtime for `runtime.handleError`, as a comma-expression prefix.
+  _position(node) {
+    return `lineno = ${node.lineno + 1}, colno = ${node.colno + 1}`;
   }
 
   _emitFuncEnd(noReturn) {
@@ -471,8 +478,7 @@ class Compiler extends Obj {
     // variables within an expression. An expression in javascript
     // like (x, y, z) returns the last value, and x and y can be
     // anything
-    this._emit('(lineno = ' + node.lineno +
-      ', colno = ' + node.colno + ', ');
+    this._emit(`(${this._position(node)}, `);
 
     this._emit('await runtime.callWrap(');
     // Compile it as normal.
@@ -492,7 +498,7 @@ class Compiler extends Obj {
     this.assertType(name, nodes.Symbol);
     // Await every filter. Sync filters return a value (awaiting it is a no-op);
     // async filters are wrapped at registration to return a Promise.
-    this._emit('(await env.getFilter("' + name.value + '").call(context, ');
+    this._emit(`(${this._position(node)}, await env.getFilter("${name.value}").call(context, `);
     this._compileAggregate(node.args, frame);
     this._emit('))');
   }
@@ -841,6 +847,7 @@ class Compiler extends Obj {
     const parentName = this._templateName();
     const eagerCompileArg = (eagerCompile) ? 'true' : 'false';
     const ignoreMissingArg = (ignoreMissing) ? 'true' : 'false';
+    this._emitLine(`${this._position(node)};`);
     this._emit(`var ${parentTemplateId} = await runtime.awaitTemplate(env, `);
     this._compileExpression(node.template, frame);
     this._emitLine(`, ${eagerCompileArg}, ${parentName}, ${ignoreMissingArg});`);

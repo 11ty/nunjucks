@@ -800,6 +800,29 @@ describe('compiler', function() {
     ].join('\n'));
   });
 
+  it('should include error line for template lookups', async function() {
+    var env = new Environment(new Loader(templatesPath));
+    for (const tag of ['include foo.njk', 'import foo as x', 'from foo import x', 'extends foo']) {
+      const err = await new Template('a\nb\n  {% ' + tag + ' %}', env, 'lookup-error.njk').render({}).catch((e) => e);
+      expect(err.message).toBe([
+        '(lookup-error.njk) [Line 3, Column 6]',
+        '  Error: template names must be a string: undefined',
+      ].join('\n'));
+    }
+  });
+
+  it('should include error line when exception raised in a filter', async function() {
+    var env = new Environment(new Loader(templatesPath));
+    env.addFilter('boom', function() {
+      throw new Error('boom');
+    });
+    const err = await new Template('a\n{{ 1 | boom }}', env, 'filter-error.njk').render({}).catch((e) => e);
+    expect(err.message).toBe([
+      '(filter-error.njk) [Line 2, Column 8]',
+      '  Error: boom',
+    ].join('\n'));
+  });
+
   it('should include error line when exception raised in user function', async function() {
     var tmplStr = [
       '{% block content %}',
@@ -815,7 +838,7 @@ describe('compiler', function() {
 
     const err = await tmpl.render({foo: foo}).catch((e) => e);
     expect(err.toString()).toBe([
-      'Template render error: (user-error.njk) [Line 1, Column 11]',
+      'Template render error: (user-error.njk) [Line 2, Column 12]',
       '  Error: ERROR',
     ].join('\n'));
   });
