@@ -73,7 +73,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      include: ['nunjucks/src/**'],
+      include: ['src/**'],
       reporter: ['text', 'html', 'lcovonly'],
     },
   },

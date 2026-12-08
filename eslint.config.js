@@ -42,6 +42,5 @@ module.exports = defineConfig([
     'tests/express',
     'tests/browser',
     '**/bench',
-    '**/src',
   ]),
 ]);

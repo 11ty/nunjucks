@@ -7,8 +7,8 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    lib = require('../nunjucks/src/lib');
-    lexer = require('../nunjucks/src/lexer');
+    lib = require('../src/lib');
+    lexer = require('../src/lexer');
   } else {
     expect = globalThis.expect;
     lib = nunjucks.lib;

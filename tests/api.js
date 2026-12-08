@@ -11,8 +11,8 @@
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
     util = require('./util');
-    Environment = require('../nunjucks/src/environment').Environment;
-    Loader = require('../nunjucks/src/node-loaders').FileSystemLoader;
+    Environment = require('../src/environment').Environment;
+    Loader = require('../src/node-loaders').FileSystemLoader;
     templatesPath = 'tests/templates';
     path = require('path');
   } else {

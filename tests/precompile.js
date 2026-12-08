@@ -7,8 +7,8 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    precompile = require('../nunjucks/src/precompile').precompile;
-    precompileString = require('../nunjucks/src/precompile').precompileString;
+    precompile = require('../src/precompile').precompile;
+    precompileString = require('../src/precompile').precompileString;
   } else {
     expect = globalThis.expect;
     precompile = nunjucks.precompile;

@@ -8,9 +8,9 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    lib = require('../nunjucks/src/lib');
-    nodes = require('../nunjucks/src/nodes');
-    parser = require('../nunjucks/src/parser');
+    lib = require('../src/lib');
+    nodes = require('../src/nodes');
+    parser = require('../src/parser');
   } else {
     expect = globalThis.expect;
     lib = nunjucks.lib;

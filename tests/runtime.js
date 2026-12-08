@@ -209,7 +209,7 @@
       });
 
       it('should not reach the Function constructor with jinja compat', async function() {
-        var nunjucks = typeof require !== 'undefined' ? require('../nunjucks/index.js') : window.nunjucks;
+        var nunjucks = typeof require !== 'undefined' ? require('../index.js') : window.nunjucks;
         var uninstall = nunjucks.installJinjaCompat();
         try {
           await expectNoEscape('{{ range.constructor(' + P + ')() }}');

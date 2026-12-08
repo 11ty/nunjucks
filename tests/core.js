@@ -9,7 +9,7 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    nunjucks = require('../nunjucks/index');
+    nunjucks = require('../index.js');
     fs = require('fs');
     path = require('path');
     os = require('os');

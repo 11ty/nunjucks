@@ -4,7 +4,7 @@ var path = require('path');
 var express = require('express');
 var expect = globalThis.expect;
 var request = require('supertest');
-var nunjucks = require('../nunjucks/index');
+var nunjucks = require('../index.js');
 
 var VIEWS = path.join(__dirname, '../samples/express/views');
 

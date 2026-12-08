@@ -30,11 +30,10 @@
     "webpack": "^5.112.2"
   },
   "scripts": {
-    "build:dist": "node scripts/copy-dist.js",
     "build:bundle": "node scripts/bundle.js",
-    "build": "npm run build:dist && npm run build:bundle",
+    "build": "npm run build:bundle",
     "build:test": "cross-env NODE_ENV=test node scripts/bundle.js",
-    "lint": "eslint nunjucks scripts tests",
+    "lint": "eslint index.js src scripts tests",
     "prepare": "npm run build",
     "test:node": "vitest run --project node",
     "test:browser": "npm run build:test && vitest run --project browser",
@@ -44,7 +43,8 @@
   },
   "files": [
     "browser/*.js",
-    "src/**"
+    "index.js",
+    "src/"
   ],
   "repository": {
     "type": "git",

@@ -11,7 +11,7 @@
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
     util = require('./util');
-    Environment = require('../nunjucks/src/environment').Environment;
+    Environment = require('../src/environment').Environment;
   } else {
     expect = globalThis.expect;
     util = window.util;

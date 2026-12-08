@@ -12,7 +12,7 @@
   // `expect` is provided globally by Vitest (config has `globals: true`).
 
   if (typeof window === 'undefined') {
-    nunjucks = require('../nunjucks/index.js');
+    nunjucks = require('../index.js');
     Loader = nunjucks.FileSystemLoader;
     templatesPath = 'tests/templates';
   } else {

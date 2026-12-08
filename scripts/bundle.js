@@ -14,7 +14,7 @@ function runWebpack() {
   return new Promise(function(resolve, reject) {
     try {
       var config = {
-        entry: './nunjucks/index.js',
+        entry: './index.js',
         devtool: 'source-map',
         mode: TEST_ENV ? 'none' : 'production',
         // The source is ES2017 CommonJS; no transpilation step is needed.
