@@ -959,7 +959,7 @@ describe('filter', function() {
       '<a href="http://jinja.pocoo.org/docs/templates/">http://jinja.pocoo.org/docs/templates/</a>');
     equal('{{ "<http://jinja.pocoo.org/docs/templates/" | urlize | safe }}',
       '<a href="http://jinja.pocoo.org/docs/templates/">http://jinja.pocoo.org/docs/templates/</a>');
-    equal('{{ "&lt;http://jinja.pocoo.org/docs/templates/" | urlize | safe }}',
+    equal('{{ "&lt;http://jinja.pocoo.org/docs/templates/" | safe | urlize }}',
       '<a href="http://jinja.pocoo.org/docs/templates/">http://jinja.pocoo.org/docs/templates/</a>');
 
     // punctuation on the end of line
@@ -971,7 +971,7 @@ describe('filter', function() {
       '<a href="http://jinja.pocoo.org/docs/templates/">http://jinja.pocoo.org/docs/templates/</a>');
     equal('{{ "http://jinja.pocoo.org/docs/templates/\n" | urlize | safe }}',
       '<a href="http://jinja.pocoo.org/docs/templates/">http://jinja.pocoo.org/docs/templates/</a>\n');
-    equal('{{ "http://jinja.pocoo.org/docs/templates/&gt;" | urlize | safe }}',
+    equal('{{ "http://jinja.pocoo.org/docs/templates/&gt;" | safe | urlize }}',
       '<a href="http://jinja.pocoo.org/docs/templates/">http://jinja.pocoo.org/docs/templates/</a>');
 
     // http url with username
@@ -987,7 +987,22 @@ describe('filter', function() {
     equal('{{ "foo.foo" | urlize }}', 'foo.foo');
 
     // markup in the text
-    equal('{{ "<b>what up</b>" | urlize | safe }}', '<b>what up</b>');
+    equal('{{ "<b>what up</b>" | urlize }}', '&lt;b&gt;what up&lt;/b&gt;');
+    equal('{{ "<b>what up</b>" | safe | urlize }}', '<b>what up</b>');
+
+    // output is safe without `| safe`, and attributes can't be broken out of
+    equal('{{ "foo http://www.example.com/?a=1&b=2 bar" | urlize }}',
+      'foo <a href="http://www.example.com/?a=1&amp;b=2">http://www.example.com/?a=1&amp;b=2</a> bar');
+    equal('{{ text | urlize | safe }}', { text: 'http://e.com/"><script>x</script>' },
+      '<a href="http://e.com/&quot;&gt;&lt;script&gt;x&lt;/script">http://e.com/&quot;&gt;&lt;script&gt;x&lt;/script</a>');
+    equal('{{ text | urlize }}', { text: 'x@y.com"onmouseover=alert(1)//.com' },
+      'x@y.com&quot;onmouseover=alert(1)//.com');
+
+    // `URL` rejects things that only look like links
+    equal('{{ "http:// http:foo.com ftp://foo.com" | urlize }}', 'http:// http:foo.com ftp://foo.com');
+    equal('{{ "user@pocoo.com/docs" | urlize }}', '<a href="http://user@pocoo.com/docs">user@pocoo.com/docs</a>');
+    equal('{{ "www.pocoo.org" | urlize }}', '<a href="http://www.pocoo.org">www.pocoo.org</a>');
+    equal('{{ text | urlize }}', { text: '<script>alert(1)</script>' }, '&lt;script&gt;alert(1)&lt;/script&gt;');
 
     // breaklines and tabs in the text
     equal('{{ "what\nup" | urlize | safe }}', 'what\nup');

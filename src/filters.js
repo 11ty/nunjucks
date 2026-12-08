@@ -493,14 +493,28 @@ function urlencode(obj) {
   }
 }
 
-// For the jinja regexp, see
-// https://github.com/mitsuhiko/jinja2/blob/f15b814dcba6aa12bc74d1f7d0c881d55f7126be/jinja2/utils.py#L20-L23
-const puncRe = /^(?:\(|<|&lt;)?(.*?)(?:\.|,|\)|\n|&gt;)?$/;
+// Jinja's urlize punctuation, see https://github.com/mitsuhiko/jinja2/blob/f15b814dcba6aa12bc74d1f7d0c881d55f7126be/jinja2/utils.py#L20-L23
+const leadingPunc = ['(', '<', '&lt;'];
+const trailingPunc = ['.', ',', ')', '\n', '&gt;'];
 // from http://blog.gerv.net/2011/05/html5_email_address_regexp/
 const emailRe = /^[\w.!#$%&'*+\-\/=?\^`{|}~]+@[a-z\d\-]+(\.[a-z\d\-]+)+$/i;
-const httpHttpsRe = /^https?:\/\/.*$/;
-const wwwRe = /^www\./;
-const tldRe = /\.(?:org|net|com)(?:\:|\/|$)/;
+const linkTlds = ['.com', '.org', '.net'];
+
+function stripPunctuation(word) {
+  const lead = leadingPunc.find((p) => word.startsWith(p));
+  if (lead) {
+    word = word.slice(lead.length);
+  }
+  const trail = trailingPunc.find((p) => word.endsWith(p));
+  if (trail) {
+    word = word.slice(0, -trail.length);
+  }
+  return word;
+}
+
+function parseUrl(text) {
+  return URL.canParse(text) ? new URL(text) : null;
+}
 
 function urlize(str, length, nofollow) {
   if (isNaN(length)) {
@@ -509,22 +523,26 @@ function urlize(str, length, nofollow) {
 
   const noFollowAttr = (nofollow === true ? ' rel="nofollow"' : '');
 
+  // Escape the input first, as Jinja does, so only the generated links are markup.
+  str = r.isSafeString(str) ? str.toString() : lib.escape(String(str));
+
   const words = str.split(/(\s+)/).filter((word) => {
     // If the word has no length, bail. This can happen for str with
     // trailing whitespace.
     return word && word.length;
   }).map((word) => {
-    var matches = word.match(puncRe);
-    var possibleUrl = (matches) ? matches[1] : word;
-    var shortUrl = possibleUrl.substr(0, length);
+    const possibleUrl = stripPunctuation(word);
+    const shortUrl = possibleUrl.slice(0, length);
+    // `URL` only decides what to link; the original text stays as the href, since `URL` normalizes it.
+    const url = parseUrl(possibleUrl);
 
-    // url that starts with http or https
-    if (httpHttpsRe.test(possibleUrl)) {
+    // url that starts with http:// or https://
+    if (url && (url.protocol === 'http:' || url.protocol === 'https:') && possibleUrl.startsWith('//', url.protocol.length)) {
       return `<a href="${possibleUrl}"${noFollowAttr}>${shortUrl}</a>`;
     }
 
     // url that starts with www.
-    if (wwwRe.test(possibleUrl)) {
+    if (possibleUrl.startsWith('www.') && URL.canParse(`http://${possibleUrl}`)) {
       return `<a href="http://${possibleUrl}"${noFollowAttr}>${shortUrl}</a>`;
     }
 
@@ -533,15 +551,16 @@ function urlize(str, length, nofollow) {
       return `<a href="mailto:${possibleUrl}">${possibleUrl}</a>`;
     }
 
-    // url that ends in .com, .org or .net that is not an email address
-    if (tldRe.test(possibleUrl)) {
+    // url whose host ends in .com, .org or .net that is not an email address
+    const bareUrl = parseUrl(`http://${possibleUrl}`);
+    if (bareUrl && linkTlds.some((tld) => bareUrl.hostname.endsWith(tld))) {
       return `<a href="http://${possibleUrl}"${noFollowAttr}>${shortUrl}</a>`;
     }
 
     return word;
   });
 
-  return words.join('');
+  return r.markSafe(words.join(''));
 }
 
 function wordcount(str) {
