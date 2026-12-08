@@ -236,6 +236,16 @@ describe('runtime', function() {
       expect(await renderOrError('{{ valueOf().env }}')).toMatch(/^ERROR: [\s\S]*Unable to call `valueOf`/);
     });
 
+    it('should not let a JSON `__proto__` key replace the context prototype', async function() {
+      var ctx = JSON.parse('{"__proto__": {"isAdmin": true}, "username": "bob"}');
+      var env = new nunjucks.Environment();
+      env.addGlobal('check', function() {
+        return [Object.getPrototypeOf(this.ctx) === Object.prototype, this.ctx.isAdmin, this.getVariables().isAdmin].join(',');
+      });
+      expect(await env.renderString('{% if isAdmin %}ADMIN{% endif %}{{ username }} {{ check() }}', ctx))
+        .toBe('bob true,,');
+    });
+
     it('should not resolve filters or tests through Object.prototype', async function() {
       expect(await renderOrError('{{ (1 | valueOf).env }}')).toMatch(/^ERROR: [\s\S]*filter not found: valueOf/);
       expect(await renderOrError('{{ 1 | constructor }}')).toMatch(/^ERROR: [\s\S]*filter not found: constructor/);

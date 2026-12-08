@@ -333,8 +333,8 @@ class Context extends Obj {
     // Has to be tied to an environment so we can tap into its globals.
     this.env = env || new Environment();
 
-    // Make a duplicate of ctx
-    this.ctx = lib.extend({}, ctx);
+    // Spread defines properties, so a `__proto__` key from `JSON.parse` stays an own key instead of replacing the prototype.
+    this.ctx = { ...ctx };
 
     this.blocks = {};
     this.exported = [];
