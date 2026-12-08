@@ -99,7 +99,6 @@ class FromImport extends Node {
 
 const FunCall = Node.extend('FunCall', { fields: ['name', 'args'] });
 const Filter = FunCall.extend('Filter');
-const FilterAsync = Filter.extend('FilterAsync', { fields: ['name', 'args', 'symbol'] });
 const KeywordArgs = Dict.extend('KeywordArgs');
 const Block = Node.extend('Block', { fields: ['name', 'body'] });
 const Super = Node.extend('Super', { fields: ['blockName', 'symbol'] });
@@ -213,7 +212,6 @@ export {
   Node,
   Root,
   NodeList,
-  Value,
   Literal,
   Symbol,
   Group,
@@ -235,7 +233,6 @@ export {
   FromImport,
   FunCall,
   Filter,
-  FilterAsync,
   KeywordArgs,
   Block,
   Super,
@@ -245,7 +242,6 @@ export {
   Switch,
   Case,
   LookupVal,
-  BinOp,
   In,
   Is,
   Or,

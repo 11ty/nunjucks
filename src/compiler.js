@@ -497,12 +497,6 @@ class Compiler extends Obj {
     this._emit('))');
   }
 
-  compileFilterAsync(node, frame) {
-    // Filters are now awaited inline by compileFilter, so async filters are no
-    // longer lifted into FilterAsync nodes. Retained only as a safety net.
-    this.compileFilter(node, frame);
-  }
-
   compileKeywordArgs(node, frame) {
     this._emit('runtime.makeKeywordArgs(');
     this.compileDict(node, frame);

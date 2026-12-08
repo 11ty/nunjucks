@@ -315,25 +315,6 @@ function asyncIter(arr, iter, cb) {
   next();
 }
 
-function asyncFor(obj, iter, cb) {
-  const keys = keys_(obj || {});
-  const len = keys.length;
-  let i = -1;
-
-  function next() {
-    i++;
-    const k = keys[i];
-
-    if (i < len) {
-      iter(k, obj[k], i, len, next);
-    } else {
-      cb();
-    }
-  }
-
-  next();
-}
-
 function indexOf(arr, searchElement, fromIndex) {
   return Array.prototype.indexOf.call(arr || [], searchElement, fromIndex);
 }
@@ -393,7 +374,6 @@ export {
   each,
   map,
   asyncIter,
-  asyncFor,
   indexOf,
   keys_ as keys,
   _entries,

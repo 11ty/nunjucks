@@ -35,7 +35,6 @@ let TOKEN_FLOAT = 'float';
 let TOKEN_BOOLEAN = 'boolean';
 let TOKEN_NONE = 'none';
 let TOKEN_SYMBOL = 'symbol';
-let TOKEN_SPECIAL = 'special';
 let TOKEN_REGEX = 'regex';
 
 function token(type, value, lineno, colno) {
@@ -532,6 +531,5 @@ export {
   TOKEN_BOOLEAN,
   TOKEN_NONE,
   TOKEN_SYMBOL,
-  TOKEN_SPECIAL,
   TOKEN_REGEX,
 };

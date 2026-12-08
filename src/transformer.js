@@ -132,54 +132,10 @@ function liftSuper(ast) {
   });
 }
 
-function convertStatements(ast) {
-  return depthWalk(ast, (node) => {
-    if (!(node instanceof nodes.If) && !(node instanceof nodes.For)) {
-      return undefined;
-    }
-
-    let async = false;
-    walk(node, (child) => {
-      if (child instanceof nodes.FilterAsync ||
-        child instanceof nodes.IfAsync ||
-        child instanceof nodes.AsyncEach ||
-        child instanceof nodes.AsyncAll ||
-        child instanceof nodes.CallExtensionAsync) {
-        async = true;
-        // Stop iterating by returning the node
-        return child;
-      }
-      return undefined;
-    });
-
-    if (async) {
-      if (node instanceof nodes.If) {
-        return new nodes.IfAsync(
-          node.lineno,
-          node.colno,
-          node.cond,
-          node.body,
-          node.else_
-        );
-      } else if (node instanceof nodes.For && !(node instanceof nodes.AsyncAll)) {
-        return new nodes.AsyncEach(
-          node.lineno,
-          node.colno,
-          node.arr,
-          node.name,
-          node.body,
-          node.else_
-        );
-      }
-    }
-    return undefined;
-  });
-}
-
 function cps(ast, asyncFilters) {
   // Under async/await, async filters are awaited inline by the compiler, so
   // there is no need to lift them out of expressions (liftFilters is gone).
-  return convertStatements(liftSuper(liftCaptures(ast)));
+  return liftSuper(liftCaptures(ast));
 }
 
 function transform(ast, asyncFilters) {
