@@ -22,6 +22,47 @@ function hasOwnProp(obj, k) {
 
 exports.hasOwnProp = hasOwnProp;
 
+// These names reach prototypes or the Function constructor, which turns template text into arbitrary code.
+var UNSAFE_KEYS = new Set([
+  'constructor',
+  'prototype',
+  '__proto__',
+  '__defineGetter__',
+  '__defineSetter__',
+  '__lookupGetter__',
+  '__lookupSetter__',
+]);
+
+function isUnsafeKey(key) {
+  return UNSAFE_KEYS.has(key);
+}
+
+exports.isUnsafeKey = isUnsafeKey;
+
+// `key` must already be coerced to a string, so a key object can't change its `toString` result between check and read.
+function isSafeMember(obj, key) {
+  if (UNSAFE_KEYS.has(key)) {
+    return false;
+  }
+  // Functions expose only their own properties (`name`, `length`, attached data), not `call`/`bind`/`toString`.
+  if (typeof obj === 'function') {
+    return hasOwnProp(obj, key) && key !== 'caller' && key !== 'arguments';
+  }
+  return true;
+}
+
+exports.isSafeMember = isSafeMember;
+
+// Reads `obj[key]` the way templates do, or returns undefined for a refused key.
+function safeGet(obj, key) {
+  if (typeof key !== 'symbol') {
+    key = String(key);
+  }
+  return isSafeMember(obj, key) ? obj[key] : undefined;
+}
+
+exports.safeGet = safeGet;
+
 function lookupEscape(ch) {
   return escapeMap[ch];
 }

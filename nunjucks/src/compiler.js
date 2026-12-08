@@ -313,7 +313,14 @@ class Compiler extends Obj {
         key.colno);
     }
 
-    this.compile(key, frame);
+    // A computed `["__proto__"]` key makes an own property instead of setting the prototype.
+    if (key.value === '__proto__') {
+      this._emit('[');
+      this.compile(key, frame);
+      this._emit(']');
+    } else {
+      this.compile(key, frame);
+    }
     this._emit(': ');
     this._compileExpression(val, frame);
   }

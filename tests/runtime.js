@@ -120,7 +120,7 @@
         noThrow: true
       }, function(err, res) {
         expect(err).toBe(null);
-        expect(res).toBe(payload);
+        expect(res).toBe('');
       });
       delete Object.getPrototypeOf(data).payload;
 
@@ -151,6 +151,170 @@
       });
 
       finish(done);
+    });
+
+    describe('prototype and constructor access', function() {
+      var P = '"return (globalThis.__njkPwned = true, \'PWNED\')"';
+
+      async function expectNoEscape(tpl, ctx, opts) {
+        delete globalThis.__njkPwned;
+        const res = await render(tpl, ctx || {}, opts || {}).catch((err) => String(err));
+        expect(globalThis.__njkPwned).toBe(undefined);
+        expect(res).not.toContain('PWNED');
+        return res;
+      }
+
+      async function renderOrError(tpl, ctx, opts) {
+        return render(tpl, ctx || {}, opts || {}).catch((err) => 'ERROR: ' + err.message);
+      }
+
+      [
+        '{{ range.constructor(' + P + ')() }}',
+        '{{ cycler.constructor(' + P + ')() }}',
+        '{{ joiner.constructor(' + P + ')() }}',
+        '{{ "".constructor.constructor(' + P + ')() }}',
+        '{{ (1).constructor.constructor(' + P + ')() }}',
+        '{{ [].constructor.constructor(' + P + ')() }}',
+        '{% set o = {} %}{{ o.constructor.constructor(' + P + ')() }}',
+        '{{ foo["constructor"]["constructor"](' + P + ')() }}',
+        '{{ range["const" ~ "ructor"](' + P + ')() }}',
+        '{% set k = "constructor" %}{{ range[k](' + P + ')() }}',
+        '{% set k = "constructor" | safe %}{{ range[k](' + P + ')() }}',
+        '{{ range[["constructor"]](' + P + ')() }}',
+        '{{ range[key](' + P + ')() }}',
+        '{{ foo.__proto__.constructor.constructor(' + P + ')() }}',
+        '{{ foo["__proto__"]["constructor"]["constructor"](' + P + ')() }}',
+        '{{ range.prototype.constructor.constructor(' + P + ')() }}',
+        '{% set c = range.constructor %}{{ c(' + P + ')() }}',
+        '{% set c = range.constructor(' + P + ') %}{{ c() }}',
+        '{% macro m() %}{% endmacro %}{{ m.constructor(' + P + ')() }}',
+        '{{ asyncFn.constructor(' + P + ')() }}',
+        '{{ constructor.constructor(' + P + ')() }}',
+        '{% set __proto__ = range %}{{ constructor(' + P + ')() }}',
+        '{{ (foo | asyncIdentity).constructor.constructor(' + P + ')() }}',
+        '{{ (range | asyncIdentity).constructor(' + P + ')() }}',
+        '{% set f = range | asyncIdentity %}{{ f.constructor(' + P + ')() }}',
+      ].forEach(function(tpl) {
+        it('should not reach the Function constructor: ' + tpl, async function() {
+          await expectNoEscape(tpl, {
+            foo: {},
+            key: 'constructor',
+            asyncFn: async function() {},
+          }, {
+            asyncFilters: {
+              asyncIdentity: (val, cb) => setTimeout(() => cb(null, val), 1),
+            },
+          });
+        });
+      });
+
+      it('should not reach the Function constructor with jinja compat', async function() {
+        var nunjucks = typeof require !== 'undefined' ? require('../nunjucks/index.js') : window.nunjucks;
+        var uninstall = nunjucks.installJinjaCompat();
+        try {
+          await expectNoEscape('{{ range.constructor(' + P + ')() }}');
+          await expectNoEscape('{{ foo[1:2].constructor.constructor(' + P + ')() }}', {foo: [1, 2]});
+          await expectNoEscape('{{ foo.items().constructor.constructor(' + P + ')() }}', {foo: {a: 1}});
+        } finally {
+          uninstall();
+        }
+      });
+
+      [
+        'constructor',
+        '__proto__',
+        'prototype',
+        '__defineGetter__',
+        '__defineSetter__',
+        '__lookupGetter__',
+        '__lookupSetter__',
+      ].forEach(function(name) {
+        it('should render nothing for ' + name + ' on any value', async function() {
+          var tpl = [
+            '{{ range.' + name + ' }}',
+            '{{ cycler.' + name + ' }}',
+            '{{ joiner.' + name + ' }}',
+            '{{ "".' + name + ' }}',
+            '{{ (1).' + name + ' }}',
+            '{{ [].' + name + ' }}',
+            '{{ foo.' + name + ' }}',
+            '{{ foo["' + name + '"] }}',
+            '{{ foo[key] }}',
+            '{{ ' + name + ' }}',
+          ].join('|');
+          expect(await renderOrError(tpl, {foo: {}, key: name})).toBe('|||||||||');
+        });
+      });
+
+      it('should not let __defineGetter__ redefine data', async function() {
+        expect(await renderOrError(
+          '{{ foo.__defineGetter__("bar", range) }}{{ foo.bar }}',
+          {foo: {bar: 'ok'}}
+        )).toMatch(/^ERROR: [\s\S]*Unable to call/);
+      });
+
+      it('should not expose inherited Object.prototype names as top-level variables', async function() {
+        expect(await renderOrError('{{ valueOf }}|{{ hasOwnProperty }}|{{ toString }}|{{ isPrototypeOf }}'))
+          .toBe('|||');
+        expect(await renderOrError('{{ valueOf().env }}')).toMatch(/^ERROR: [\s\S]*Unable to call `valueOf`/);
+      });
+
+      it('should not resolve filters or tests through Object.prototype', async function() {
+        expect(await renderOrError('{{ (1 | valueOf).env }}')).toMatch(/^ERROR: [\s\S]*filter not found: valueOf/);
+        expect(await renderOrError('{{ 1 | constructor }}')).toMatch(/^ERROR: [\s\S]*filter not found: constructor/);
+        expect(await renderOrError('{{ 1 is constructor }}')).toMatch(/^ERROR: [\s\S]*test not found: constructor/);
+      });
+
+      it('should not let a dict literal set its own prototype', async function() {
+        expect(await renderOrError('{% set o = {"__proto__": {"a": "leak"} } %}{{ o.a }}')).toBe('');
+        expect(await renderOrError('{% set o = {__proto__: {"a": "leak"} } %}{{ o.a }}')).toBe('');
+      });
+
+      it('should not read constructor through attribute filters', async function() {
+        var ctx = {items: [{a: 1}, {a: 2}]};
+        expect(await renderOrError('{{ items | join(",", "constructor") }}', ctx)).toBe(',');
+        expect(await renderOrError('{{ items | sum("constructor") }}', ctx)).not.toContain('function');
+        expect(await renderOrError('{{ items | selectattr("constructor") | length }}', ctx)).toBe('0');
+        expect(await renderOrError('{{ items | rejectattr("constructor") | length }}', ctx)).toBe('2');
+        expect(await renderOrError('{% for k, v in items | groupby("constructor") %}{{ k }}{% endfor %}', ctx))
+          .toBe('undefined');
+        expect(await renderOrError('{% for k, v in items | groupby("__proto__.constructor") %}{{ k }}{% endfor %}', ctx))
+          .toBe('undefined');
+        expect(await renderOrError('{{ (items | sort(attribute="constructor") | first).a }}', ctx)).toBe('1');
+        expect(await renderOrError('{{ items | map("constructor") | length }}', ctx))
+          .toMatch(/^ERROR: [\s\S]*filter not found: map/);
+      });
+
+      it('should keep legitimate property and method access working', async function() {
+        expect(await renderOrError(
+          '{{ "a,b".split(",") | join("|") }}|{{ items.length }}|{{ str.toUpperCase() }}|' +
+          '{{ "abc".length }}|{{ items.indexOf(2) }}|{{ items.slice(1) | join }}|{{ obj.method() }}|' +
+          '{{ inst.getter }}|{{ inst.protoMethod() }}|{{ cycler(1, 2).next() }}|{{ range.length }}|{{ fn.name }}|' +
+          '{{ fn.custom }}|{{ obj.toString() }}',
+          {
+            items: [1, 2, 3],
+            str: 'hi',
+            obj: {method() {
+              return 'm';
+            }},
+            inst: new (class {
+              get getter() {
+                return 'g';
+              }
+              protoMethod() {
+                return 'p';
+              }
+            })(),
+            fn: Object.assign(function named() {}, {custom: 'c'}),
+          }
+        )).toBe('a|b|3|HI|3|1|23|m|g|p|1|3|named|c|[object Object]');
+      });
+
+      it('should not read inherited properties of functions', async function() {
+        expect(await renderOrError('{{ range.call }}|{{ range.apply }}|{{ range.bind }}|{{ range.caller }}'))
+          .toBe('|||');
+        expect(await renderOrError('{{ range.toString() }}')).toMatch(/^ERROR: [\s\S]*Unable to call/);
+      });
     });
   });
 }());

@@ -194,7 +194,7 @@ function join(arr, del, attr) {
   del = del || '';
 
   if (attr) {
-    arr = lib.map(arr, (v) => v[attr]);
+    arr = lib.map(arr, (v) => lib.safeGet(v, attr));
   }
 
   return arr.join(del);
@@ -288,7 +288,7 @@ function getSelectOrReject(expectedTestResult) {
 exports.reject = getSelectOrReject(false);
 
 function rejectattr(arr, attr) {
-  return arr.filter((item) => !item[attr]);
+  return arr.filter((item) => !lib.safeGet(item, attr));
 }
 
 exports.rejectattr = rejectattr;
@@ -296,7 +296,7 @@ exports.rejectattr = rejectattr;
 exports.select = getSelectOrReject(true);
 
 function selectattr(arr, attr) {
-  return arr.filter((item) => !!item[attr]);
+  return arr.filter((item) => !!lib.safeGet(item, attr));
 }
 
 exports.selectattr = selectattr;
@@ -437,7 +437,7 @@ exports.slice = slice;
 
 function sum(arr, attr, start = 0) {
   if (attr) {
-    arr = lib.map(arr, (v) => v[attr]);
+    arr = lib.map(arr, (v) => lib.safeGet(v, attr));
   }
 
   return start + arr.reduce((a, b) => a + b, 0);

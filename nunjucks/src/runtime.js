@@ -237,11 +237,16 @@ function memberLookup(obj, val) {
     return undefined;
   }
 
-  if (typeof obj[val] === 'function') {
-    return (...args) => obj[val].apply(obj, args);
+  const key = typeof val === 'symbol' ? val : String(val);
+  if (!lib.isSafeMember(obj, key)) {
+    return undefined;
   }
 
-  return obj[val];
+  if (typeof obj[key] === 'function') {
+    return (...args) => obj[key].apply(obj, args);
+  }
+
+  return obj[key];
 }
 
 function callWrap(obj, name, context, args) {
@@ -255,6 +260,9 @@ function callWrap(obj, name, context, args) {
 }
 
 function contextOrFrameLookup(context, frame, name) {
+  if (lib.isUnsafeKey(name)) {
+    return undefined;
+  }
   var val = frame.lookup(name);
   return (val !== undefined) ?
     val :

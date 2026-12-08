@@ -173,7 +173,7 @@ class Environment extends EmitterObj {
   }
 
   getFilter(name) {
-    if (!this.filters[name]) {
+    if (!lib.hasOwnProp(this.filters, name) || !this.filters[name]) {
       throw new Error('filter not found: ' + name);
     }
     return this.filters[name];
@@ -185,7 +185,7 @@ class Environment extends EmitterObj {
   }
 
   getTest(name) {
-    if (!this.tests[name]) {
+    if (!lib.hasOwnProp(this.tests, name) || !this.tests[name]) {
       throw new Error('test not found: ' + name);
     }
     return this.tests[name];
@@ -347,16 +347,21 @@ class Context extends Obj {
   }
 
   lookup(name) {
-    // This is one of the most called functions, so optimize for
-    // the typical case where the name isn't in the globals
-    if (name in this.env.globals && !(name in this.ctx)) {
-      return this.env.globals[name];
-    } else {
+    // Own properties only, so `valueOf`, `constructor` etc. don't resolve through Object.prototype.
+    if (lib.hasOwnProp(this.ctx, name)) {
       return this.ctx[name];
     }
+    if (lib.hasOwnProp(this.env.globals, name)) {
+      return this.env.globals[name];
+    }
+    return undefined;
   }
 
   setVariable(name, val) {
+    // `{% set __proto__ = … %}` would otherwise swap the context's prototype.
+    if (lib.isUnsafeKey(name)) {
+      return;
+    }
     this.ctx[name] = val;
   }
 
