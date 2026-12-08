@@ -11,8 +11,7 @@ Nunjucks has the following purpose:
 * Aim for templating feature parity with Twig, but only when not conflicting with Jinja2 parity.
 * Works in all node releases that are
   [actively maintained by the Node Foundation](https://github.com/nodejs/Release#release-schedule)
-* Works in all modern browsers (with [ES5 support](http://kangax.github.io/compat-table/es5/)).
-* Works in IE8 with [es5-shim](https://github.com/es-shims/es5-shim).
+* Works in all browsers that support ES modules.
 * Keep footprint browser files as small as possible (save on bandwidth, download time).
 * Keep performance as fast as possible (see benchmarks).
 * Keep maintenance as easy as possible (avoid complexity, automate what we can).
