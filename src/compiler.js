@@ -949,7 +949,21 @@ class Compiler extends Obj {
 
   compileInclude(node, frame) {
     const id = this._compileGetTemplate(node, frame, false, node.ignoreMissing);
-    this._emitLine(`${this.buffer} += await ${id}.render(context.getVariables(), frame);`);
+    let args = 'context.getVariables(), frame';
+    if (node.data || node.only) {
+      // Assign into null-prototype objects, since `Frame#set` would split dotted keys.
+      const target = this._tmpid();
+      this._emitLine(node.only
+        ? `var ${target} = Object.create(null);`
+        : `var ${target} = frame.push();`);
+      if (node.data) {
+        this._emit(`Object.assign(${node.only ? target : `${target}.variables`}, `);
+        this._compileExpression(node.data, frame);
+        this._emitLine(');');
+      }
+      args = node.only ? `${target}, null` : `context.getVariables(), ${target}`;
+    }
+    this._emitLine(`${this.buffer} += await ${id}.render(${args});`);
   }
 
   compileTemplateData(node, frame) {

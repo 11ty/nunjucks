@@ -178,6 +178,21 @@ describe('parser', function() {
             [nodes.Pair,
               [nodes.Literal, 'two'],
               [nodes.Literal, 2]]]]]);
+
+    isAST(parser.parse('{{ {foo, bar: 2} }}'),
+      [nodes.Root,
+        [nodes.Output,
+          [nodes.Dict,
+            [nodes.Pair,
+              [nodes.Symbol, 'foo'],
+              [nodes.Symbol, 'foo']],
+            [nodes.Pair,
+              [nodes.Symbol, 'bar'],
+              [nodes.Literal, 2]]]]]);
+
+    expect(function() {
+      parser.parse('{{ {"foo"} }}');
+    }).toThrow(/expected colon after dict key/);
   });
 
   it('should parse variables', function() {
@@ -324,6 +339,18 @@ describe('parser', function() {
 
     n = parser.parse('{% include ""|default("test.njk") %}');
     expect(n.children[0].typename).toBe('Include');
+
+    n = parser.parse('{% include "test.njk" ignore missing with { a: 1 } %}');
+    expect(n.children[0].ignoreMissing).toBe(true);
+    expect(n.children[0].data.typename).toBe('Dict');
+
+    n = parser.parse('{% include "test.njk" ignore missing with vars only %}');
+    expect(n.children[0].data.typename).toBe('Symbol');
+    expect(n.children[0].only).toBe(true);
+
+    n = parser.parse('{% include "test.njk" only %}');
+    expect(n.children[0].data).toBe(null);
+    expect(n.children[0].only).toBe(true);
   });
 
   it('should parse for loops', function() {

@@ -104,7 +104,7 @@ const Block = Node.extend('Block', { fields: ['name', 'body'] });
 const Super = Node.extend('Super', { fields: ['blockName', 'symbol'] });
 const TemplateRef = Node.extend('TemplateRef', { fields: ['template'] });
 const Extends = TemplateRef.extend('Extends');
-const Include = Node.extend('Include', { fields: ['template', 'ignoreMissing'] });
+const Include = Node.extend('Include', { fields: ['template', 'ignoreMissing', 'data', 'only'] });
 // `body` is the capture block for `{% set x %}…{% endset %}` (null for the
 // `{% set x = expr %}` form). It is a declared field so the transformer
 // descends into it and lifts async filters inside the capture.

@@ -438,6 +438,14 @@ class Parser extends Obj {
       node.ignoreMissing = true;
     }
 
+    // Twig syntax: `with <expression>` passes extra variables, `only` hides the including context.
+    if (this.skipSymbol('with')) {
+      node.data = this.parseExpression();
+    }
+    if (this.skipSymbol('only')) {
+      node.only = true;
+    }
+
     this.advanceAfterBlockEnd(tag.value);
     return node;
   }
@@ -1174,16 +1182,17 @@ class Parser extends Obj {
         // TODO: check for errors
         const key = this.parsePrimary();
 
-        // We expect a key/value pair for dicts, separated by a
-        // colon
-        if (!this.skip(lexer.TOKEN_COLON)) {
+        // Twig shorthand: `{ name }` is `{ name: name }`.
+        let value = key;
+        if (this.skip(lexer.TOKEN_COLON)) {
+          // TODO: check for errors
+          value = this.parseExpression();
+        } else if (!(key instanceof nodes.Symbol)) {
           this.fail('parseAggregate: expected colon after dict key',
             tok.lineno,
             tok.colno);
         }
 
-        // TODO: check for errors
-        const value = this.parseExpression();
         node.addChild(new nodes.Pair(key.lineno,
           key.colno,
           key,

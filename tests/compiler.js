@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import nunjucks from '../index.js';
-import { render, equal, Loader, isBrowser } from './util.js';
+import { render, equal, Loader, isBrowser, templatesPath } from './util.js';
 
 const {Template, Environment} = nunjucks;
 
@@ -1313,6 +1313,57 @@ describe('compiler', function() {
         name: 'james'
       },
       'hello world FooInclude james');
+  });
+
+  it('should include templates with custom variables', function() {
+    equal('hello world {% include "include.njk" with { "name": "james" } %}',
+      'hello world FooInclude james');
+    equal('{% set vars = { name: "james" } %}{% include "include.njk" with vars %}',
+      'FooInclude james');
+    equal('{% include "missing.njk" ignore missing with { name: "james" } %}{% include "include.njk" ignore missing with { name: "james" } %}',
+      'FooInclude james');
+  });
+
+  it('should let include variables override context and loop variables', function() {
+    equal('{% for name in ["a"] %}{% include "include.njk" with { name: "james" } %}{{ name }}{% endfor %}',
+      { name: 'thedude' },
+      'FooInclude jamesa');
+  });
+
+  it('should not leak include variables into the including template', function() {
+    equal('{% include "include.njk" with { name: "james" } %}{{ name }}',
+      { name: 'thedude' },
+      'FooInclude jamesthedude');
+  });
+
+  it('should compile dict shorthand keys', function() {
+    equal('{% set foo = 1 %}{% for k, v in { foo, bar: 2 } %}{{ k }}={{ v }};{% endfor %}', 'foo=1;bar=2;');
+  });
+
+  it('should include templates with shorthand variables', function() {
+    equal('{% set name = "james" %}{% include "include.njk" with { name } only %}', { name: 'thedude' }, 'FooInclude james');
+  });
+
+  it('should include templates with only', function() {
+    equal('{% set name = "james" %}{% include "include.njk" only %}', { name: 'thedude' }, 'FooInclude ');
+    equal('{% for name in ["a"] %}{% include "include.njk" ignore missing only %}{% endfor %}', 'FooInclude ');
+  });
+
+  it('should include templates with only and custom variables', function() {
+    equal('{% include "include-set.njk" with { var: 5 } only %}{{ name }}', { name: 'thedude' }, '52\nthedude');
+    equal('{% include "include.njk" ignore missing with { name: "james" } only %}', { other: 1 }, 'FooInclude james');
+  });
+
+  it('should include templates with only that can still see globals', function() {
+    var env = new Environment(new Loader(templatesPath));
+    env.addGlobal('name', 'global');
+    equal('{% include "include.njk" only %}', { name: 'thedude' }, 'FooInclude global', env);
+  });
+
+  it('should not pollute Object.prototype from include variables', function() {
+    equal('{% include "include.njk" with { "a.__proto__.polluted": 1, name: "james" } %}',
+      'FooInclude james');
+    expect({}.polluted).toBe(undefined);
   });
 
   it('should include templates that can see including scope, but not write to it', function() {
