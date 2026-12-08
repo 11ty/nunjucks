@@ -271,13 +271,7 @@ class Compiler extends Obj {
 
   compileLiteral(node) {
     if (typeof node.value === 'string') {
-      let val = node.value.replace(/\\/g, '\\\\');
-      val = val.replace(/"/g, '\\"');
-      val = val.replace(/\n/g, '\\n');
-      val = val.replace(/\r/g, '\\r');
-      val = val.replace(/\t/g, '\\t');
-      val = val.replace(/\u2028/g, '\\u2028');
-      this._emit(`"${val}"`);
+      this._emit(JSON.stringify(node.value));
     } else if (node.value === null) {
       this._emit('null');
     } else {
@@ -490,7 +484,7 @@ class Compiler extends Obj {
 
     // Output the name of what we're calling so we can get friendly errors
     // if the lookup fails.
-    this._emit(', "' + this._getNodeName(node.name).replace(/"/g, '\\"') + '", context, ');
+    this._emit(', ' + JSON.stringify(this._getNodeName(node.name)) + ', context, ');
 
     this._compileAggregate(node.args, frame, '[', '])');
 

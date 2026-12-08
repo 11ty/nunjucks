@@ -108,7 +108,7 @@ function _precompile(str, name, env) {
   const extensions = env.extensionsList;
   let template;
 
-  name = name.replace(/\\/g, '/');
+  name = name.replaceAll('\\', '/');
 
   try {
     template = compiler.compile(str,

@@ -462,7 +462,7 @@ function title(str) {
 }
 
 function trim(str) {
-  return r.copySafeness(str, str.replace(/^\s*|\s*$/g, ''));
+  return r.copySafeness(str, str.trim());
 }
 
 function truncate(input, length, killwords, end) {

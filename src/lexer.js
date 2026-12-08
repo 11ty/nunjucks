@@ -255,7 +255,7 @@ class Tokenizer {
           } else {
             return token(TOKEN_INT, tok, lineno, colno);
           }
-        } else if (tok.match(/^(true|false)$/)) {
+        } else if (tok === 'true' || tok === 'false') {
           return token(TOKEN_BOOLEAN, tok, lineno, colno);
         } else if (tok === 'none') {
           return token(TOKEN_NONE, tok, lineno, colno);
@@ -321,7 +321,7 @@ class Tokenizer {
               this.colno > 0 &&
               this.colno <= tok.length) {
               let lastLine = tok.slice(-this.colno);
-              if (/^\s+$/.test(lastLine)) {
+              if (lastLine.trim() === '') {
                 // Remove block leading whitespace from beginning of the string
                 tok = tok.slice(0, -this.colno);
                 if (!tok.length) {
