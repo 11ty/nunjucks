@@ -333,8 +333,9 @@ class Context extends Obj {
     // Has to be tied to an environment so we can tap into its globals.
     this.env = env || new Environment();
 
-    // Spread defines properties, so a `__proto__` key from `JSON.parse` stays an own key instead of replacing the prototype.
-    this.ctx = { ...ctx };
+    // Copied on first write, so renders and includes of large data objects don't pay for a copy up front.
+    this.ctx = ctx;
+    this.ownsCtx = false;
 
     this.blocks = {};
     this.exported = [];
@@ -359,6 +360,11 @@ class Context extends Obj {
     // `{% set __proto__ = … %}` would otherwise swap the context's prototype.
     if (lib.isUnsafeKey(name)) {
       return;
+    }
+    if (!this.ownsCtx) {
+      // Spread defines properties, so a `__proto__` key from `JSON.parse` stays an own key instead of replacing the prototype.
+      this.ctx = { ...this.ctx };
+      this.ownsCtx = true;
     }
     this.ctx[name] = val;
   }

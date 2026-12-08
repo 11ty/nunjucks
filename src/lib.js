@@ -1,16 +1,7 @@
 var ArrayProto = Array.prototype;
 var ObjProto = Object.prototype;
 
-var escapeMap = {
-  '&': '&amp;',
-  '"': '&quot;',
-  '\'': '&#39;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '\\': '&#92;',
-};
-
-var escapeRegex = /[&"'<>\\]/g;
+var escapeTestRegex = /[&"'<>\\]/;
 
 function hasOwnProp(obj, k) {
   return ObjProto.hasOwnProperty.call(obj, k);
@@ -49,10 +40,6 @@ function safeGet(obj, key) {
     key = String(key);
   }
   return isSafeMember(obj, key) ? obj[key] : undefined;
-}
-
-function lookupEscape(ch) {
-  return escapeMap[ch];
 }
 
 function _prettifyError(path, withInternals, err) {
@@ -162,8 +149,31 @@ if (Object.setPrototypeOf) {
   });
 }
 
+// A test-first char loop is faster than `replace` with a callback, and returns clean strings untouched.
 function escape(val) {
-  return val.replace(escapeRegex, lookupEscape);
+  if (!escapeTestRegex.test(val)) {
+    return val;
+  }
+  let out = '';
+  let last = 0;
+  for (let i = 0; i < val.length; i++) {
+    let rep;
+    switch (val.charCodeAt(i)) {
+      case 38: rep = '&amp;'; break;
+      case 34: rep = '&quot;'; break;
+      case 39: rep = '&#39;'; break;
+      case 60: rep = '&lt;'; break;
+      case 62: rep = '&gt;'; break;
+      case 92: rep = '&#92;'; break;
+      default: continue;
+    }
+    if (last !== i) {
+      out += val.slice(last, i);
+    }
+    out += rep;
+    last = i + 1;
+  }
+  return last < val.length ? out + val.slice(last) : out;
 }
 
 function isFunction(obj) {

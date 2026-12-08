@@ -18,6 +18,12 @@ class Frame {
   }
 
   set(name, val, resolveUp) {
+    if (name.indexOf('.') === -1) {
+      const frame = resolveUp ? (this.resolve(name, true) || this) : this;
+      frame.variables[name] = val;
+      return;
+    }
+
     // Allow variables with dots by automatically creating the
     // nested structure
     var parts = name.split('.');
@@ -234,16 +240,17 @@ function memberLookup(obj, val) {
     return undefined;
   }
 
-  const key = typeof val === 'symbol' ? val : String(val);
+  const key = typeof val === 'string' || typeof val === 'symbol' ? val : String(val);
   if (!lib.isSafeMember(obj, key)) {
     return undefined;
   }
 
-  if (typeof obj[key] === 'function') {
+  const member = obj[key];
+  if (typeof member === 'function') {
     return (...args) => obj[key].apply(obj, args);
   }
 
-  return obj[key];
+  return member;
 }
 
 function callWrap(obj, name, context, args) {

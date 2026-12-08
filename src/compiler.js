@@ -5,6 +5,9 @@ import { TemplateError } from './lib.js';
 import { Frame } from './runtime.js';
 import { Obj } from './object.js';
 
+// Reads `awaited` right after assignment, so nested or concurrent calls can't interleave with it.
+const AWAIT_IF_THENABLE = 'awaited && typeof awaited.then === "function" ? await awaited : awaited';
+
 // These are all the same for now, but shouldn't be passed straight
 // through
 const compareOps = {
@@ -75,6 +78,7 @@ class Compiler extends Obj {
     const isRoot = node instanceof nodes.Root;
     this._emitLine(`var lineno = ${isRoot ? 0 : node.lineno + 1};`);
     this._emitLine(`var colno = ${isRoot ? 0 : node.colno + 1};`);
+    this._emitLine('var awaited;');
     this._emitLine(`var ${this.buffer} = "";`);
     this._emitLine('try {');
   }
@@ -480,7 +484,7 @@ class Compiler extends Obj {
     // anything
     this._emit(`(${this._position(node)}, `);
 
-    this._emit('await runtime.callWrap(');
+    this._emit('awaited = runtime.callWrap(');
     // Compile it as normal.
     this._compileExpression(node.name, frame);
 
@@ -490,17 +494,16 @@ class Compiler extends Obj {
 
     this._compileAggregate(node.args, frame, '[', '])');
 
-    this._emit(')');
+    this._emit(`, ${AWAIT_IF_THENABLE})`);
   }
 
   compileFilter(node, frame) {
     var name = node.name;
     this.assertType(name, nodes.Symbol);
-    // Await every filter. Sync filters return a value (awaiting it is a no-op);
-    // async filters are wrapped at registration to return a Promise.
-    this._emit(`(${this._position(node)}, await env.getFilter("${name.value}").call(context, `);
+    // Async filters are wrapped at registration to return a Promise; sync results skip the await's microtask.
+    this._emit(`(${this._position(node)}, awaited = env.getFilter("${name.value}").call(context, `);
     this._compileAggregate(node.args, frame);
-    this._emit('))');
+    this._emit(`), ${AWAIT_IF_THENABLE})`);
   }
 
   compileKeywordArgs(node, frame) {
@@ -618,19 +621,9 @@ class Compiler extends Obj {
   }
 
   _emitLoopBindings(node, arr, i, len) {
-    const bindings = [
-      {name: 'index', val: `${i} + 1`},
-      {name: 'index0', val: i},
-      {name: 'revindex', val: `${len} - ${i}`},
-      {name: 'revindex0', val: `${len} - ${i} - 1`},
-      {name: 'first', val: `${i} === 0`},
-      {name: 'last', val: `${i} === ${len} - 1`},
-      {name: 'length', val: len},
-    ];
-
-    bindings.forEach((b) => {
-      this._emitLine(`frame.set("loop.${b.name}", ${b.val});`);
-    });
+    // One object literal per iteration is far cheaper than seven dotted `frame.set` calls.
+    this._emitLine(`frame.set("loop", {index: ${i} + 1, index0: ${i}, revindex: ${len} - ${i}, ` +
+      `revindex0: ${len} - ${i} - 1, first: ${i} === 0, last: ${i} === ${len} - 1, length: ${len}});`);
   }
 
   compileFor(node, frame) {

@@ -303,4 +303,29 @@ describe('runtime', function() {
       expect(await renderOrError('{{ range.toString() }}')).toMatch(/^ERROR: [\s\S]*Unable to call/);
     });
   });
+
+  it('should escape special characters at any position', function() {
+    var escape = nunjucks.lib.escape;
+    expect(escape('plain text')).toBe('plain text');
+    expect(escape('')).toBe('');
+    expect(escape('<a>')).toBe('&lt;a&gt;');
+    expect(escape('a & b')).toBe('a &amp; b');
+    expect(escape('"\'\\')).toBe('&quot;&#39;&#92;');
+    expect(escape('x<<y')).toBe('x&lt;&lt;y');
+  });
+
+  it('should not mutate the data passed to render', async function() {
+    var data = {a: 1};
+    var env = new nunjucks.Environment();
+    expect(await env.renderString('{% set a = 2 %}{% set b = 3 %}{{ a }}{{ b }}', data)).toBe('23');
+    expect(data).toEqual({a: 1});
+  });
+
+  it('should await thenables returned from sync filters and functions', async function() {
+    var env = new nunjucks.Environment();
+    env.addFilter('later', (v) => Promise.resolve(v + '!'));
+    expect(await env.renderString('{{ "a" | later | upper }}{{ fn() }}', {
+      fn: () => Promise.resolve('b'),
+    })).toBe('A!b');
+  });
 });
