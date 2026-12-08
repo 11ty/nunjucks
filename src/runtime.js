@@ -25,7 +25,7 @@ class Frame {
     // nested structure
     var parts = name.split('.');
     var obj = this.variables;
-    var frame = this;
+    var frame;
 
     if (resolveUp) {
       if ((frame = this.resolve(parts[0], true))) {

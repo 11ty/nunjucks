@@ -1,7 +1,6 @@
 'use strict';
 
 var nodes = require('./nodes');
-var lib = require('./lib');
 
 var sym = 0;
 function gensym() {
@@ -71,68 +70,6 @@ function depthWalk(ast, func) {
   return walk(ast, func, true);
 }
 
-function _liftFilters(node, asyncFilters, prop) {
-  var children = [];
-
-  var walked = depthWalk(prop ? node[prop] : node, (descNode) => {
-    let symbol;
-    if (descNode instanceof nodes.Block) {
-      return descNode;
-    } else if ((descNode instanceof nodes.Filter &&
-      lib.indexOf(asyncFilters, descNode.name.value) !== -1) ||
-      // Changed in https://github.com/11ty/nunjucks/issues/10
-      descNode instanceof nodes.FilterAsync/* ||
-      descNode instanceof nodes.CallExtensionAsync*/) {
-      symbol = new nodes.Symbol(descNode.lineno,
-        descNode.colno,
-        gensym());
-
-      children.push(new nodes.FilterAsync(descNode.lineno,
-        descNode.colno,
-        descNode.name,
-        descNode.args,
-        symbol));
-    }
-    return symbol;
-  });
-
-  if (prop) {
-    node[prop] = walked;
-  } else {
-    node = walked;
-  }
-
-  if (children.length) {
-    children.push(node);
-
-    return new nodes.NodeList(
-      node.lineno,
-      node.colno,
-      children
-    );
-  } else {
-    return node;
-  }
-}
-
-function liftFilters(ast, asyncFilters) {
-  return depthWalk(ast, (node) => {
-    if (node instanceof nodes.Output) {
-      return _liftFilters(node, asyncFilters);
-    } else if (node instanceof nodes.Set) {
-      return _liftFilters(node, asyncFilters, 'value');
-    } else if (node instanceof nodes.For) {
-      return _liftFilters(node, asyncFilters, 'arr');
-    } else if (node instanceof nodes.If) {
-      return _liftFilters(node, asyncFilters, 'cond');
-    } else if (node instanceof nodes.CallExtension) {
-      return _liftFilters(node, asyncFilters, 'args');
-    } else {
-      return undefined;
-    }
-  });
-}
-
 // Lift any Capture block out of an expression (e.g. the body of a
 // `{% filter %}` block, which parses to Output(Filter([Capture, …]))) into a
 // preceding `{% set %}` statement, replacing it with a reference symbol. The
@@ -182,7 +119,7 @@ function liftSuper(ast) {
     let hasSuper = false;
     const symbol = gensym();
 
-    blockNode.body = walk(blockNode.body, (node) => { // eslint-disable-line consistent-return
+    blockNode.body = walk(blockNode.body, (node) => {
       if (node instanceof nodes.FunCall && node.name.value === 'super') {
         hasSuper = true;
         return new nodes.Symbol(node.lineno, node.colno, symbol);
@@ -241,7 +178,7 @@ function convertStatements(ast) {
   });
 }
 
-function cps(ast, asyncFilters) { // eslint-disable-line no-unused-vars
+function cps(ast, asyncFilters) {
   // Under async/await, async filters are awaited inline by the compiler, so
   // there is no need to lift them out of expressions (liftFilters is gone).
   return convertStatements(liftSuper(liftCaptures(ast)));

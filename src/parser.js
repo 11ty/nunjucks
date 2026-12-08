@@ -594,7 +594,6 @@ class Parser extends Obj {
 
   parseStatement() {
     var tok = this.peekToken();
-    var node;
 
     if (tok.type !== lexer.TOKEN_SYMBOL) {
       this.fail('tag name expected', tok.lineno, tok.colno);
@@ -648,8 +647,6 @@ class Parser extends Obj {
         }
         this.fail('unknown block tag: ' + tok.value, tok.lineno, tok.colno);
     }
-
-    return node;
   }
 
   parseRaw(tagName) {
@@ -659,7 +656,7 @@ class Parser extends Obj {
     const rawBlockRegex = new RegExp('([\\s\\S]*?){%\\s*(' + tagName + '|' + endTagName + ')\\s*(?=%})%}');
     let rawLevel = 1;
     let str = '';
-    let matches = null;
+    let matches;
 
     // Skip opening raw token
     // Keep this token to track line and column numbers
@@ -1017,7 +1014,7 @@ class Parser extends Obj {
   parsePrimary(noPostfix) {
     const tok = this.nextToken();
     let val;
-    let node = null;
+    let node;
 
     if (!tok) {
       this.fail('expected expression, got end of file');

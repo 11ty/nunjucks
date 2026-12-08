@@ -8,16 +8,9 @@ const tests = require('./tests');
 const globals = require('./globals');
 const {Obj, EmitterObj} = require('./object');
 const globalRuntime = require('./runtime');
-const {handleError, Frame} = globalRuntime;
+const {Frame} = globalRuntime;
 const expressApp = require('./express-app');
 
-// If the user is using the async API, *always* call it
-// asynchronously even if the template was synchronous.
-function callbackAsync(cb, err, res) {
-  Promise.resolve().then(() => {
-    cb(err, res);
-  });
-}
 
 /**
  * A no-op template, for use with {% include ignore missing %}
@@ -521,7 +514,7 @@ class Template extends Obj {
         this.path,
         this.env.opts);
 
-      const func = new Function(source); // eslint-disable-line no-new-func
+      const func = new Function(source);
       props = func();
     }
 

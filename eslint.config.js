@@ -31,6 +31,12 @@ module.exports = defineConfig([
       'no-useless-escape': 'off',
     },
   },
+  {
+    files: ['src/environment.js', 'src/web-loaders.js'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
   globalIgnores([
     '**/node_modules',
     '**/spm_modules',
