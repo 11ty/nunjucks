@@ -53,8 +53,17 @@ describe('filter', function() {
       lib.repeat(' ', 40));
 
     equal('{{ "foo" | center }}',
-      lib.repeat(' ', 38) + 'foo' +
-      lib.repeat(' ', 39));
+      ' '.repeat(38) + 'foo' + ' '.repeat(39));
+    equal('{{ "foo" | center(8) }}', '  foo   ');
+    equal('{{ "foo" | center(width) }}', { width: '8' }, '  foo   ');
+  });
+
+  it('center and indent should fail fast on huge widths', async function() {
+    for (const tmpl of ['{{ "x" | center(width) }}', '{{ "a\nb" | indent(width) }}']) {
+      for (const width of [2e9, Infinity]) {
+        await expect(nunjucks.renderString(tmpl, { width })).rejects.toThrow(/RangeError: Invalid (string length|count value)/);
+      }
+    }
   });
 
   it('default', function() {
@@ -379,6 +388,7 @@ describe('filter', function() {
       'one\n  two\n  three');
     equal('{{ "one\ntwo\nthree" | indent(2, true) }}',
       '  one\n  two\n  three');
+    equal('{{ "one\ntwo" | indent(-1) }}', 'one\ntwo');
 
     equal('{{ str | indent }}', {
       str: r.markSafe('one\ntwo\nthree')

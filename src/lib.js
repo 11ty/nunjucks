@@ -256,12 +256,9 @@ function without(array) {
   return result;
 }
 
+// Native repeat throws a RangeError past the max string length instead of hanging; `ceil` keeps the old loop's rounding for fractional counts.
 function repeat(char_, n) {
-  var str = '';
-  for (let i = 0; i < n; i++) {
-    str += char_;
-  }
-  return str;
+  return n > 0 ? char_.repeat(Math.ceil(n)) : '';
 }
 
 function each(obj, func, context) {
