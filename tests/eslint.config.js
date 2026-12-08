@@ -1,9 +1,9 @@
-const { defineConfig, globalIgnores } = require("eslint/config");
+import { defineConfig, globalIgnores } from "eslint/config";
 
-const globals = require("globals");
-const js = require("@eslint/js");
+import globals from "globals";
+import js from "@eslint/js";
 
-module.exports = defineConfig([
+export default defineConfig([
   js.configs.recommended,
   {
     languageOptions: {

@@ -1,12 +1,19 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { Loader } from './loader.js';
+import { PrecompiledLoader } from './precompiled-loader.js';
 
-'use strict';
+const nodeRequire = createRequire(import.meta.url);
 
-const fs = require('fs');
-const path = require('path');
-const Loader = require('./loader');
-const {PrecompiledLoader} = require('./precompiled-loader.js');
+// Resolves relative template names as file paths, matching the behavior before the ESM conversion.
+class NodeLoader extends Loader {
+  resolve(from, to) {
+    return path.resolve(path.dirname(from), to);
+  }
+}
 
-class FileSystemLoader extends Loader {
+class FileSystemLoader extends NodeLoader {
   constructor(searchPaths, opts) {
     super();
     if (typeof opts === 'boolean') {
@@ -66,7 +73,7 @@ class FileSystemLoader extends Loader {
   }
 }
 
-class NodeResolveLoader extends Loader {
+class NodeResolveLoader extends NodeLoader {
   constructor(opts) {
     super();
     opts = opts || {};
@@ -90,7 +97,7 @@ class NodeResolveLoader extends Loader {
     let fullpath;
 
     try {
-      fullpath = require.resolve(name);
+      fullpath = nodeRequire.resolve(name);
     } catch (e) {
       return null;
     }
@@ -108,8 +115,9 @@ class NodeResolveLoader extends Loader {
   }
 }
 
-module.exports = {
-  FileSystemLoader: FileSystemLoader,
-  PrecompiledLoader: PrecompiledLoader,
-  NodeResolveLoader: NodeResolveLoader,
+export {
+  NodeLoader,
+  FileSystemLoader,
+  PrecompiledLoader,
+  NodeResolveLoader,
 };

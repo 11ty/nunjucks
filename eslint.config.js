@@ -1,8 +1,8 @@
-const { defineConfig, globalIgnores } = require('eslint/config');
-const js = require('@eslint/js');
-const globals = require('globals');
+import { defineConfig, globalIgnores } from 'eslint/config';
+import js from '@eslint/js';
+import globals from 'globals';
 
-module.exports = defineConfig([
+export default defineConfig([
   js.configs.recommended,
   {
     languageOptions: {
@@ -32,7 +32,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['src/environment.js', 'src/web-loaders.js'],
+    files: ['browser.js', 'src/environment.js', 'src/web-loaders.js'],
     languageOptions: {
       globals: globals.browser,
     },

@@ -1,6 +1,4 @@
-'use strict';
-
-var nodes = require('./nodes');
+import * as nodes from './nodes.js';
 
 var sym = 0;
 function gensym() {
@@ -193,6 +191,6 @@ function transform(ast, asyncFilters) {
 // var ast = transform(parser.parse(src, [new FooExtension()]), ['bar']);
 // nodes.printNodes(ast);
 
-module.exports = {
-  transform: transform
+export {
+  transform,
 };

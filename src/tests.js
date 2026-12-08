@@ -1,6 +1,4 @@
-'use strict';
-
-var isSafeString = require('./runtime').isSafeString;
+import { isSafeString } from './runtime.js';
 
 /**
  * Returns `true` if the object is a function, otherwise `false`.
@@ -11,8 +9,6 @@ function callable(value) {
   return typeof value === 'function';
 }
 
-exports.callable = callable;
-
 /**
  * Returns `true` if the object is strictly not `undefined`.
  * @param { any } value
@@ -21,8 +17,6 @@ exports.callable = callable;
 function defined(value) {
   return value !== undefined;
 }
-
-exports.defined = defined;
 
 /**
  * Returns `true` if the operand (one) is divisble by the test's argument
@@ -35,8 +29,6 @@ function divisibleby(one, two) {
   return (one % two) === 0;
 }
 
-exports.divisibleby = divisibleby;
-
 /**
  * Returns true if the string has been escaped (i.e., is a SafeString).
  * @param { any } value
@@ -45,8 +37,6 @@ exports.divisibleby = divisibleby;
 function escaped(value) {
   return isSafeString(value);
 }
-
-exports.escaped = escaped;
 
 /**
  * Returns `true` if the arguments are strictly equal.
@@ -57,11 +47,7 @@ function equalto(one, two) {
   return one === two;
 }
 
-exports.equalto = equalto;
-
 // Aliases
-exports.eq = exports.equalto;
-exports.sameas = exports.equalto;
 
 /**
  * Returns `true` if the value is evenly divisible by 2.
@@ -71,8 +57,6 @@ exports.sameas = exports.equalto;
 function even(value) {
   return value % 2 === 0;
 }
-
-exports.even = even;
 
 /**
  * Returns `true` if the value is falsy - if I recall correctly, '', 0, false,
@@ -86,8 +70,6 @@ function falsy(value) {
   return !value;
 }
 
-exports.falsy = falsy;
-
 /**
  * Returns `true` if the operand (one) is greater or equal to the test's
  * argument (two).
@@ -98,8 +80,6 @@ exports.falsy = falsy;
 function ge(one, two) {
   return one >= two;
 }
-
-exports.ge = ge;
 
 /**
  * Returns `true` if the operand (one) is greater than the test's argument
@@ -112,10 +92,7 @@ function greaterthan(one, two) {
   return one > two;
 }
 
-exports.greaterthan = greaterthan;
-
 // alias
-exports.gt = exports.greaterthan;
 
 /**
  * Returns `true` if the operand (one) is less than or equal to the test's
@@ -128,8 +105,6 @@ function le(one, two) {
   return one <= two;
 }
 
-exports.le = le;
-
 /**
  * Returns `true` if the operand (one) is less than the test's passed argument
  * (two).
@@ -141,10 +116,7 @@ function lessthan(one, two) {
   return one < two;
 }
 
-exports.lessthan = lessthan;
-
 // alias
-exports.lt = exports.lessthan;
 
 /**
  * Returns `true` if the string is lowercased.
@@ -154,8 +126,6 @@ exports.lt = exports.lessthan;
 function lower(value) {
   return value.toLowerCase() === value;
 }
-
-exports.lower = lower;
 
 /**
  * Returns `true` if the operand (one) is less than or equal to the test's
@@ -168,8 +138,6 @@ function ne(one, two) {
   return one !== two;
 }
 
-exports.ne = ne;
-
 /**
  * Returns true if the value is strictly equal to `null`.
  * @param { any }
@@ -178,8 +146,6 @@ exports.ne = ne;
 function nullTest(value) {
   return value === null;
 }
-
-exports.null = nullTest;
 
 /**
  * Returns true if value is a number.
@@ -190,8 +156,6 @@ function number(value) {
   return typeof value === 'number';
 }
 
-exports.number = number;
-
 /**
  * Returns `true` if the value is *not* evenly divisible by 2.
  * @param { number } value
@@ -201,8 +165,6 @@ function odd(value) {
   return value % 2 === 1;
 }
 
-exports.odd = odd;
-
 /**
  * Returns `true` if the value is a string, `false` if not.
  * @param { any } value
@@ -211,8 +173,6 @@ exports.odd = odd;
 function string(value) {
   return typeof value === 'string';
 }
-
-exports.string = string;
 
 /**
  * Returns `true` if the value is not in the list of things considered falsy:
@@ -224,8 +184,6 @@ function truthy(value) {
   return !!value;
 }
 
-exports.truthy = truthy;
-
 /**
  * Returns `true` if the value is undefined.
  * @param { any } value
@@ -235,8 +193,6 @@ function undefinedTest(value) {
   return value === undefined;
 }
 
-exports.undefined = undefinedTest;
-
 /**
  * Returns `true` if the string is uppercased.
  * @param { string } value
@@ -245,8 +201,6 @@ exports.undefined = undefinedTest;
 function upper(value) {
   return value.toUpperCase() === value;
 }
-
-exports.upper = upper;
 
 /**
  * If ES6 features are available, returns `true` if the value implements the
@@ -265,8 +219,6 @@ function iterable(value) {
     return Array.isArray(value) || typeof value === 'string';
   }
 }
-
-exports.iterable = iterable;
 
 /**
  * If ES6 features are available, returns `true` if the value is an object hash
@@ -287,4 +239,31 @@ function mapping(value) {
   }
 }
 
-exports.mapping = mapping;
+export {
+  callable,
+  defined,
+  divisibleby,
+  escaped,
+  equalto,
+  equalto as eq,
+  equalto as sameas,
+  even,
+  falsy,
+  ge,
+  greaterthan,
+  greaterthan as gt,
+  le,
+  lessthan,
+  lessthan as lt,
+  lower,
+  ne,
+  nullTest as null,
+  number,
+  odd,
+  string,
+  truthy,
+  undefinedTest as undefined,
+  upper,
+  iterable,
+  mapping,
+};

@@ -6,7 +6,7 @@
   var finish;
 
   if (typeof require !== 'undefined') {
-    util = require('./util');
+    util = require('./util.cjs');
   } else {
     util = window.util;
   }

@@ -1,11 +1,9 @@
-'use strict';
-
-const fs = require('fs');
-const path = require('path');
-const {_prettifyError} = require('./lib');
-const compiler = require('./compiler');
-const {Environment} = require('./environment');
-const precompileGlobal = require('./precompile-global');
+import fs from 'node:fs';
+import path from 'node:path';
+import { _prettifyError } from './lib.js';
+import * as compiler from './compiler.js';
+import { Environment } from './environment.js';
+import { precompileGlobal } from './precompile-global.js';
 
 function match(filename, patterns) {
   if (!Array.isArray(patterns)) {
@@ -128,7 +126,7 @@ function _precompile(str, name, env) {
   };
 }
 
-module.exports = {
-  precompile: precompile,
-  precompileString: precompileString
+export {
+  precompile,
+  precompileString,
 };

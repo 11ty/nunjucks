@@ -1,11 +1,8 @@
-'use strict';
-
-var lib = require('./lib');
+import * as lib from './lib.js';
 var arrayFrom = Array.from;
 var supportsIterators = (
   typeof Symbol === 'function' && Symbol.iterator && typeof arrayFrom === 'function'
 );
-
 
 // Frames keep track of scoping both at compile-time and run-time so
 // we know how to access variables. Block tags can introduce special
@@ -396,26 +393,27 @@ function fromIterator(arr) {
   }
 }
 
-module.exports = {
-  Frame: Frame,
-  makeMacro: makeMacro,
-  makeKeywordArgs: makeKeywordArgs,
-  numArgs: numArgs,
-  suppressValue: suppressValue,
-  ensureDefined: ensureDefined,
-  memberLookup: memberLookup,
-  contextOrFrameLookup: contextOrFrameLookup,
-  callWrap: callWrap,
-  handleError: handleError,
-  keys: lib.keys,
-  SafeString: SafeString,
-  isSafeString: isSafeString,
-  copySafeness: copySafeness,
-  markSafe: markSafe,
-  asyncEach: asyncEach,
-  asyncAll: asyncAll,
-  awaitTemplate: awaitTemplate,
-  awaitExtension: awaitExtension,
-  inOperator: lib.inOperator,
-  fromIterator: fromIterator
+export const keys = lib.keys;
+export const inOperator = lib.inOperator;
+
+export {
+  Frame,
+  makeMacro,
+  makeKeywordArgs,
+  numArgs,
+  suppressValue,
+  ensureDefined,
+  memberLookup,
+  contextOrFrameLookup,
+  callWrap,
+  handleError,
+  SafeString,
+  isSafeString,
+  copySafeness,
+  markSafe,
+  asyncEach,
+  asyncAll,
+  awaitTemplate,
+  awaitExtension,
+  fromIterator,
 };

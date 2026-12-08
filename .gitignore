@@ -6,8 +6,6 @@ coverage
 .#*
 docs/_site
 docs/files
-/tests/browser/nunjucks*
-.nyc_output
 /browser
-/samples/express/js/nunjucks.js
+.nyc_output
 /samples/express/js/templates.js

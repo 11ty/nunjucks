@@ -2,6 +2,7 @@
   "name": "@11ty/nunjucks",
   "description": "A powerful templating engine with inheritance, asynchronous control, and more (jinja2 inspired)",
   "version": "4.0.0-alpha.4",
+  "type": "module",
   "publishConfig": {
     "access": "public"
   },
@@ -10,40 +11,34 @@
     "Zach Leatherman (https://zachleat.com)"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "main": "index.js",
-  "browser": "./browser/nunjucks.js",
+  "browser": "./browser.js",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@vitest/browser": "^5.1.1",
     "@vitest/browser-playwright": "^5.1.1",
     "@vitest/coverage-v8": "^5.1.1",
-    "cross-env": "^10.1.0",
     "eslint": "^10.15.0",
     "express": "^5.3.0",
     "globals": "^17.14.0",
     "playwright": "^1.65.1",
     "supertest": "^7.3.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1",
-    "webpack": "^5.112.2"
+    "vitest": "^5.1.1"
   },
   "scripts": {
-    "build:bundle": "node scripts/bundle.js",
-    "build": "npm run build:bundle",
-    "build:test": "cross-env NODE_ENV=test node scripts/bundle.js",
-    "lint": "eslint index.js src scripts tests",
-    "prepare": "npm run build",
+    "lint": "eslint index.js browser.js src tests",
     "test:node": "vitest run --project node",
-    "test:browser": "npm run build:test && vitest run --project browser",
+    "test:browser": "vitest run --project browser",
     "test:watch": "vitest",
     "coverage": "vitest run --project node --coverage",
-    "test": "npm run lint && npm run build:test && vitest run"
+    "test": "npm run lint && vitest run"
   },
   "files": [
-    "browser/*.js",
     "index.js",
+    "browser.js",
     "src/"
   ],
   "repository": {

@@ -5,7 +5,7 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    util = require('./util');
+    util = require('./util.cjs');
   } else {
     expect = globalThis.expect;
     util = window.util;

@@ -1,6 +1,4 @@
-'use strict';
-
-const Loader = require('./loader');
+import { Loader } from './loader.js';
 
 class PrecompiledLoader extends Loader {
   constructor(compiledTemplates) {
@@ -22,6 +20,6 @@ class PrecompiledLoader extends Loader {
   }
 }
 
-module.exports = {
-  PrecompiledLoader: PrecompiledLoader,
+export {
+  PrecompiledLoader,
 };

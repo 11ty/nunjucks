@@ -1,14 +1,13 @@
-'use strict';
+import { EmitterObj } from './object.js';
 
-const path = require('path');
-const {EmitterObj} = require('./object');
-
-module.exports = class Loader extends EmitterObj {
+export class Loader extends EmitterObj {
   resolve(from, to) {
-    return path.resolve(path.dirname(from), to);
+    // A placeholder base resolves `to` relative to `from` with URL rules, so this works without Node's `path`.
+    const resolved = decodeURIComponent(new URL(to, new URL(from, 'file:///')).pathname);
+    return from.startsWith('/') ? resolved : resolved.slice(1);
   }
 
   isRelative(filename) {
     return (filename.indexOf('./') === 0 || filename.indexOf('../') === 0);
   }
-};
+}

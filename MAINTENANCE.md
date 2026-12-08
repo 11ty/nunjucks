@@ -38,9 +38,7 @@ date.
    npm publish
    ```
 
-8. Make sure docs are up-to-date. You need to copy all the `nunjucks*.js` files
-   in `browser/` to the docs. This is where the "download" link points to in
-   the docs. You also need to copy the tests into the docs, for the online
+8. Make sure docs are up-to-date. You need to copy the tests into the docs, for the online
    browser tests. ``make prod`` in the ``docs/`` dir will handle these tasks
    for you. Push (force push if necessary) the build out _site folder onto the
    `gh-pages` branch of the `nunjucks` repo to get it live. One way to do that

@@ -4,8 +4,8 @@ import { serveTestTemplates } from './tests/serve-templates-plugin.mjs';
 
 // These tests carry a Mocha-era structure (UMD/IIFE bodies, `done` callbacks,
 // `this.skip()`), bridged to Vitest by tests/vitest.setup.js. The same files run
-// in two projects: against the source under Node, and against the prebuilt
-// browser bundle under a real browser via Playwright.
+// in two projects: against index.js under Node, and against browser.js under a
+// real browser via Playwright.
 
 // Node runs every spec. core/express/precompile are Node-only.
 const NODE_FILES = [
@@ -24,7 +24,6 @@ const NODE_FILES = [
   'tests/tests.js',
 ];
 
-// Mirrors tests/browser/index.html.
 const BROWSER_FULL_FILES = [
   'tests/api.js',
   'tests/lexer.js',
@@ -59,7 +58,7 @@ export default defineConfig({
           setupFiles: [
             './tests/vitest.setup.js',
             './tests/vitest.setup.browser-full.js',
-            './tests/util.js',
+            './tests/util.cjs',
           ],
           browser: {
             enabled: true,

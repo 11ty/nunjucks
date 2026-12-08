@@ -1,4 +1,6 @@
 
+import nunjucks from '/nunjucks/browser.js';
+
 nunjucks.configure('views', {
   autoescape: true
 });

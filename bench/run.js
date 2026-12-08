@@ -1,19 +1,10 @@
-'use strict';
+import fs from 'node:fs';
+import nunjucks from '../index.js';
 
-var fs = require('fs');
-var bench = require('bench');
-var oldNunjucks = require('nunjucks');
-var nunjucks = require('../index');
+const src = fs.readFileSync(new URL('./case.html', import.meta.url), 'utf-8');
+const runs = 2000;
 
-var src = fs.readFileSync('case.html', 'utf-8');
-
-var oldEnv = new oldNunjucks.Environment(null);
-var oldTmpl = new oldNunjucks.Template(src, env, null, null, true);
-
-var env = new nunjucks.Environment(null);
-var tmpl = new nunjucks.Template(src, env, null, null, true);
-
-var ctx = {
+const ctx = {
     items: [
         {
             current: true,
@@ -66,27 +57,23 @@ var ctx = {
     ]
 };
 
-exports.time = 1000;
-exports.compareCount = 8;
+async function time(name, render) {
+  const start = performance.now();
+  for (let i = 0; i < runs; i++) {
+    await render();
+  }
+  console.log(`${name}: ${((performance.now() - start) / runs).toFixed(3)}ms per render`);
+}
 
-exports.compare = {
-    'old-nunjucks': function() {
-        oldTmpl.render(ctx);
-    },
+const env = new nunjucks.Environment(null);
+const tmpl = new nunjucks.Template(src, env, null, true);
+await time('@11ty/nunjucks', () => tmpl.render(ctx));
 
-    'new-nunjucks': function(done) {
-        tmpl.render(ctx, done);
-    }
-};
-
-// var start = Date.now();
-// function g() {}
-
-// for(var i=0; i<3000; i++) {
-//     oldTmpl.render(ctx);
-//     //tmpl.render(ctx, g);
-// }
-
-// console.log(Date.now() - start);
-
-bench.runMain();
+// Compares with upstream `nunjucks` when it is installed.
+try {
+  const { default: oldNunjucks } = await import('nunjucks');
+  const oldTmpl = new oldNunjucks.Template(src, new oldNunjucks.Environment(null), null, true);
+  await time('nunjucks', () => oldTmpl.render(ctx));
+} catch {
+  console.log('Install `nunjucks` to compare with upstream.');
+}

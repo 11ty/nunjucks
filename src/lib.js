@@ -1,5 +1,3 @@
-'use strict';
-
 var ArrayProto = Array.prototype;
 var ObjProto = Object.prototype;
 
@@ -14,13 +12,9 @@ var escapeMap = {
 
 var escapeRegex = /[&"'<>\\]/g;
 
-var exports = module.exports = {};
-
 function hasOwnProp(obj, k) {
   return ObjProto.hasOwnProperty.call(obj, k);
 }
-
-exports.hasOwnProp = hasOwnProp;
 
 // These names reach prototypes or the Function constructor, which turns template text into arbitrary code.
 var UNSAFE_KEYS = new Set([
@@ -37,8 +31,6 @@ function isUnsafeKey(key) {
   return UNSAFE_KEYS.has(key);
 }
 
-exports.isUnsafeKey = isUnsafeKey;
-
 // `key` must already be coerced to a string, so a key object can't change its `toString` result between check and read.
 function isSafeMember(obj, key) {
   if (UNSAFE_KEYS.has(key)) {
@@ -51,8 +43,6 @@ function isSafeMember(obj, key) {
   return true;
 }
 
-exports.isSafeMember = isSafeMember;
-
 // Reads `obj[key]` the way templates do, or returns undefined for a refused key.
 function safeGet(obj, key) {
   if (typeof key !== 'symbol') {
@@ -61,8 +51,6 @@ function safeGet(obj, key) {
   return isSafeMember(obj, key) ? obj[key] : undefined;
 }
 
-exports.safeGet = safeGet;
-
 function lookupEscape(ch) {
   return escapeMap[ch];
 }
@@ -70,7 +58,7 @@ function lookupEscape(ch) {
 function _prettifyError(path, withInternals, err) {
   if (!err.Update) {
     // not one of ours, cast it
-    err = new exports.TemplateError(err);
+    err = new TemplateError(err);
   }
   err.Update(path);
 
@@ -83,8 +71,6 @@ function _prettifyError(path, withInternals, err) {
 
   return err;
 }
-
-exports._prettifyError = _prettifyError;
 
 function TemplateError(message, lineno, colno) {
   var err;
@@ -166,7 +152,6 @@ function TemplateError(message, lineno, colno) {
   return err;
 }
 
-
 if (Object.setPrototypeOf) {
   Object.setPrototypeOf(TemplateError.prototype, Error.prototype);
 } else {
@@ -177,31 +162,21 @@ if (Object.setPrototypeOf) {
   });
 }
 
-exports.TemplateError = TemplateError;
-
 function escape(val) {
   return val.replace(escapeRegex, lookupEscape);
 }
-
-exports.escape = escape;
 
 function isFunction(obj) {
   return ObjProto.toString.call(obj) === '[object Function]';
 }
 
-exports.isFunction = isFunction;
-
 function isString(obj) {
   return ObjProto.toString.call(obj) === '[object String]';
 }
 
-exports.isString = isString;
-
 function isObject(obj) {
   return ObjProto.toString.call(obj) === '[object Object]';
 }
-
-exports.isObject = isObject;
 
 /**
  * @param {string|number} attr
@@ -246,8 +221,6 @@ function getAttrGetter(attribute) {
   };
 }
 
-exports.getAttrGetter = getAttrGetter;
-
 function groupBy(obj, val, throwOnUndefined) {
   const result = {};
   const iterator = isFunction(val) ? val : getAttrGetter(val);
@@ -262,13 +235,9 @@ function groupBy(obj, val, throwOnUndefined) {
   return result;
 }
 
-exports.groupBy = groupBy;
-
 function toArray(obj) {
   return Array.prototype.slice.call(obj);
 }
-
-exports.toArray = toArray;
 
 function without(array) {
   const result = [];
@@ -287,8 +256,6 @@ function without(array) {
   return result;
 }
 
-exports.without = without;
-
 function repeat(char_, n) {
   var str = '';
   for (let i = 0; i < n; i++) {
@@ -296,8 +263,6 @@ function repeat(char_, n) {
   }
   return str;
 }
-
-exports.repeat = repeat;
 
 function each(obj, func, context) {
   if (obj == null) {
@@ -312,8 +277,6 @@ function each(obj, func, context) {
     }
   }
 }
-
-exports.each = each;
 
 function map(obj, func) {
   var results = [];
@@ -336,8 +299,6 @@ function map(obj, func) {
   return results;
 }
 
-exports.map = map;
-
 function asyncIter(arr, iter, cb) {
   let i = -1;
 
@@ -353,8 +314,6 @@ function asyncIter(arr, iter, cb) {
 
   next();
 }
-
-exports.asyncIter = asyncIter;
 
 function asyncFor(obj, iter, cb) {
   const keys = keys_(obj || {});
@@ -375,13 +334,9 @@ function asyncFor(obj, iter, cb) {
   next();
 }
 
-exports.asyncFor = asyncFor;
-
 function indexOf(arr, searchElement, fromIndex) {
   return Array.prototype.indexOf.call(arr || [], searchElement, fromIndex);
 }
-
-exports.indexOf = indexOf;
 
 function keys_(obj) {
   const arr = [];
@@ -393,19 +348,13 @@ function keys_(obj) {
   return arr;
 }
 
-exports.keys = keys_;
-
 function _entries(obj) {
   return keys_(obj).map((k) => [k, obj[k]]);
 }
 
-exports._entries = _entries;
-
 function _values(obj) {
   return keys_(obj).map((k) => obj[k]);
 }
-
-exports._values = _values;
 
 function extend(obj1, obj2) {
   obj1 = obj1 || {};
@@ -414,8 +363,6 @@ function extend(obj1, obj2) {
   });
   return obj1;
 }
-
-exports._assign = exports.extend = extend;
 
 function inOperator(key, val) {
   if (Array.isArray(val) || isString(val)) {
@@ -427,4 +374,31 @@ function inOperator(key, val) {
     + key + '" in unexpected types.');
 }
 
-exports.inOperator = inOperator;
+export {
+  hasOwnProp,
+  isUnsafeKey,
+  isSafeMember,
+  safeGet,
+  _prettifyError,
+  TemplateError,
+  escape,
+  isFunction,
+  isString,
+  isObject,
+  getAttrGetter,
+  groupBy,
+  toArray,
+  without,
+  repeat,
+  each,
+  map,
+  asyncIter,
+  asyncFor,
+  indexOf,
+  keys_ as keys,
+  _entries,
+  _values,
+  extend as _assign,
+  extend,
+  inOperator,
+};

@@ -6,8 +6,9 @@
     <button id="start">Start</button>
     <button id="stop">Stop</button>
 
-    <script type="text/javascript" src="../browser/nunjucks-dev.js"></script>
-    <script>
+    <script type="module">
+    import nunjucks from '../browser.js';
+
     var tmpl = '<h1>{{ header }}</h1>' +
 '<h1>{{ header }}</h1>' +
 '{% if items.length %}' +

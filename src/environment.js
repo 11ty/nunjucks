@@ -1,16 +1,21 @@
-'use strict';
+import * as lib from './lib.js';
+import * as compiler from './compiler.js';
+import * as filters from './filters.js';
+import { PrecompiledLoader } from './precompiled-loader.js';
+import * as tests from './tests.js';
+import { globals } from './globals.js';
+import { Obj, EmitterObj } from './object.js';
+import * as runtimeExports from './runtime.js';
 
-const lib = require('./lib');
-const compiler = require('./compiler');
-const filters = require('./filters');
-const {FileSystemLoader, WebLoader, PrecompiledLoader} = require('./loaders');
-const tests = require('./tests');
-const globals = require('./globals');
-const {Obj, EmitterObj} = require('./object');
-const globalRuntime = require('./runtime');
+// A mutable copy, because jinja-compat patches the lookups that compiled templates read from it.
+const globalRuntime = {...runtimeExports};
 const {Frame} = globalRuntime;
-const expressApp = require('./express-app');
 
+// Set by the entry point (index.js or browser.js), so this module has no Node-only imports.
+const platform = {
+  createDefaultLoader: null,
+  express: null,
+};
 
 /**
  * A no-op template, for use with {% include ignore missing %}
@@ -50,11 +55,8 @@ class Environment extends EmitterObj {
     this.loaders = [];
 
     if (!loaders) {
-      // The filesystem loader is only available server-side
-      if (FileSystemLoader) {
-        this.loaders = [new FileSystemLoader('views')];
-      } else if (WebLoader) {
-        this.loaders = [new WebLoader('/views')];
+      if (platform.createDefaultLoader) {
+        this.loaders = [platform.createDefaultLoader()];
       }
     } else {
       this.loaders = Array.isArray(loaders) ? loaders : [loaders];
@@ -291,7 +293,10 @@ class Environment extends EmitterObj {
   }
 
   express(app) {
-    return expressApp(this, app);
+    if (!platform.express) {
+      throw new Error('env.express() is only available in Node.js');
+    }
+    return platform.express(this, app);
   }
 
   render(name, ctx, cb) {
@@ -536,7 +541,9 @@ class Template extends Obj {
   }
 }
 
-module.exports = {
-  Environment: Environment,
-  Template: Template
+export {
+  Environment,
+  Template,
+  platform,
+  globalRuntime as runtime,
 };

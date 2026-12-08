@@ -10,7 +10,7 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    util = require('./util');
+    util = require('./util.cjs');
     Environment = require('../src/environment').Environment;
   } else {
     expect = globalThis.expect;

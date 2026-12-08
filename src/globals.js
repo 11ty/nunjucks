@@ -1,5 +1,3 @@
-'use strict';
-
 function cycler(items) {
   var index = -1;
 
@@ -70,4 +68,4 @@ function globals() {
   };
 }
 
-module.exports = globals;
+export { globals };

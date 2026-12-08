@@ -5,7 +5,8 @@ A fork of Mozilla `nunjucks` with the following changes:
 - Dependency simplification:
   - Removes precompile CLI (`commander` dependency)
   - Removes `watch` option (`chokidar` dependency)
-- Node 20+ minimum
+- Node 20.19+ or 22.12+ minimum
+- ESM package: use `browser.js` in browsers (no separate `browser/` bundles).
 - Removes the [slim bundle](https://mozilla.github.io/nunjucks/api.html#recommended-setups) for simplicity (it is not used in Build Awesome/11ty).
 - Full `async` and Promise-based refactor.
 

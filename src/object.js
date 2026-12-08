@@ -1,8 +1,52 @@
-'use strict';
-
 // A simple class system, more documentation to come
-const EventEmitter = require('events');
-const lib = require('./lib');
+import * as lib from './lib.js';
+
+// A minimal event emitter, so the shared core runs in browsers without Node's `events` module.
+class EventEmitter {
+  #listeners = new Map();
+
+  on(name, listener) {
+    if (!this.#listeners.has(name)) {
+      this.#listeners.set(name, []);
+    }
+    this.#listeners.get(name).push(listener);
+    return this;
+  }
+
+  once(name, listener) {
+    const wrapper = (...args) => {
+      this.off(name, wrapper);
+      listener.apply(this, args);
+    };
+    return this.on(name, wrapper);
+  }
+
+  off(name, listener) {
+    const listeners = this.#listeners.get(name);
+    if (listeners) {
+      const index = listeners.indexOf(listener);
+      if (index !== -1) {
+        listeners.splice(index, 1);
+      }
+    }
+    return this;
+  }
+
+  removeListener(name, listener) {
+    return this.off(name, listener);
+  }
+
+  emit(name, ...args) {
+    const listeners = this.#listeners.get(name);
+    if (!listeners || !listeners.length) {
+      return false;
+    }
+    for (const listener of listeners.slice()) {
+      listener.apply(this, args);
+    }
+    return true;
+  }
+}
 
 function parentWrap(parent, prop) {
   if (typeof parent !== 'function' || typeof prop !== 'function') {
@@ -82,4 +126,7 @@ class EmitterObj extends EventEmitter {
   }
 }
 
-module.exports = { Obj, EmitterObj };
+export {
+  Obj,
+  EmitterObj,
+};

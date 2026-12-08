@@ -11,7 +11,7 @@
 
   if (typeof require !== 'undefined') {
     expect = globalThis.expect;
-    util = require('./util');
+    util = require('./util.cjs');
     lib = require('../src/lib');
     r = require('../src/runtime');
   } else {

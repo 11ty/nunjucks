@@ -9,7 +9,7 @@ const templatesDir = path.resolve(
 
 // The browser WebLoader tests fetch templates over HTTP (sync XHR with a
 // `?s=<timestamp>` cache-buster). Serve tests/templates as raw text at
-// /test-templates so the bundled WebLoader can resolve them, mirroring the old
+// /test-templates so the WebLoader can resolve them, mirroring the old
 // static-server harness.
 export function serveTestTemplates() {
   return {

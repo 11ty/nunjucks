@@ -1,9 +1,5 @@
-'use strict';
-
-var lib = require('./lib');
-var r = require('./runtime');
-
-var exports = module.exports = {};
+import * as lib from './lib.js';
+import * as r from './runtime.js';
 
 function normalize(value, defaultValue) {
   if (value === null || value === undefined || value === false) {
@@ -12,7 +8,7 @@ function normalize(value, defaultValue) {
   return value;
 }
 
-exports.abs = Math.abs;
+export const abs = Math.abs;
 
 function isNaN(num) {
   return num !== num;
@@ -45,15 +41,11 @@ function batch(arr, linecount, fillWith) {
   return res;
 }
 
-exports.batch = batch;
-
 function capitalize(str) {
   str = normalize(str, '');
   const ret = str.toLowerCase();
   return r.copySafeness(str, ret.charAt(0).toUpperCase() + ret.slice(1));
 }
-
-exports.capitalize = capitalize;
 
 function center(str, width) {
   str = normalize(str, '');
@@ -69,8 +61,6 @@ function center(str, width) {
   return r.copySafeness(str, pre + str + post);
 }
 
-exports.center = center;
-
 function default_(val, def, bool) {
   if (bool) {
     return val || def;
@@ -78,9 +68,6 @@ function default_(val, def, bool) {
     return (val !== undefined) ? val : def;
   }
 }
-
-// TODO: it is confusing to export something called 'default'
-exports['default'] = default_;
 
 function dictsort(val, caseSensitive, by) {
   if (!lib.isObject(val)) {
@@ -122,13 +109,9 @@ function dictsort(val, caseSensitive, by) {
   return array;
 }
 
-exports.dictsort = dictsort;
-
 function dump(obj, spaces) {
   return JSON.stringify(obj, null, spaces);
 }
-
-exports.dump = dump;
 
 function escape(str) {
   if (r.isSafeString(str)) {
@@ -138,8 +121,6 @@ function escape(str) {
   return r.markSafe(lib.escape(str.toString()));
 }
 
-exports.escape = escape;
-
 function safe(str) {
   if (r.isSafeString(str)) {
     return str;
@@ -148,26 +129,18 @@ function safe(str) {
   return r.markSafe(str.toString());
 }
 
-exports.safe = safe;
-
 function first(arr) {
   return arr[0];
 }
-
-exports.first = first;
 
 function forceescape(str) {
   str = (str === null || str === undefined) ? '' : str;
   return r.markSafe(lib.escape(str.toString()));
 }
 
-exports.forceescape = forceescape;
-
 function groupby(arr, attr) {
   return lib.groupBy(arr, attr, this.env.opts.throwOnUndefined);
 }
-
-exports.groupby = groupby;
 
 function indent(str, width, indentfirst) {
   str = normalize(str, '');
@@ -188,8 +161,6 @@ function indent(str, width, indentfirst) {
   return r.copySafeness(str, res);
 }
 
-exports.indent = indent;
-
 function join(arr, del, attr) {
   del = del || '';
 
@@ -200,13 +171,9 @@ function join(arr, del, attr) {
   return arr.join(del);
 }
 
-exports.join = join;
-
 function last(arr) {
   return arr[arr.length - 1];
 }
-
-exports.last = last;
 
 function lengthFilter(val) {
   var value = normalize(val, '');
@@ -228,8 +195,6 @@ function lengthFilter(val) {
   return 0;
 }
 
-exports.length = lengthFilter;
-
 function list(val) {
   if (lib.isString(val)) {
     return val.split('');
@@ -242,14 +207,10 @@ function list(val) {
   }
 }
 
-exports.list = list;
-
 function lower(str) {
   str = normalize(str, '');
   return str.toLowerCase();
 }
-
-exports.lower = lower;
 
 function nl2br(str) {
   if (str === null || str === undefined) {
@@ -258,13 +219,9 @@ function nl2br(str) {
   return r.copySafeness(str, str.replace(/\r\n|\n/g, '<br />\n'));
 }
 
-exports.nl2br = nl2br;
-
 function random(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
-
-exports.random = random;
 
 /**
  * Construct select or reject filter
@@ -285,21 +242,17 @@ function getSelectOrReject(expectedTestResult) {
   return filter;
 }
 
-exports.reject = getSelectOrReject(false);
+export const reject = getSelectOrReject(false);
 
 function rejectattr(arr, attr) {
   return arr.filter((item) => !lib.safeGet(item, attr));
 }
 
-exports.rejectattr = rejectattr;
-
-exports.select = getSelectOrReject(true);
+export const select = getSelectOrReject(true);
 
 function selectattr(arr, attr) {
   return arr.filter((item) => !!lib.safeGet(item, attr));
 }
-
-exports.selectattr = selectattr;
 
 function replace(str, old, new_, maxCount) {
   var originalStr = str;
@@ -371,8 +324,6 @@ function replace(str, old, new_, maxCount) {
   return r.copySafeness(originalStr, res);
 }
 
-exports.replace = replace;
-
 function reverse(val) {
   var arr;
   if (lib.isString(val)) {
@@ -390,8 +341,6 @@ function reverse(val) {
   return arr;
 }
 
-exports.reverse = reverse;
-
 function round(val, precision, method) {
   precision = precision || 0;
   const factor = Math.pow(10, precision);
@@ -407,8 +356,6 @@ function round(val, precision, method) {
 
   return rounder(val * factor) / factor;
 }
-
-exports.round = round;
 
 function slice(arr, slices, fillWith) {
   const sliceLength = Math.floor(arr.length / slices);
@@ -433,8 +380,6 @@ function slice(arr, slices, fillWith) {
   return res;
 }
 
-exports.slice = slice;
-
 function sum(arr, attr, start = 0) {
   if (attr) {
     arr = lib.map(arr, (v) => lib.safeGet(v, attr));
@@ -443,9 +388,7 @@ function sum(arr, attr, start = 0) {
   return start + arr.reduce((a, b) => a + b, 0);
 }
 
-exports.sum = sum;
-
-exports.sort = r.makeMacro(
+export const sort = r.makeMacro(
   ['value', 'reverse', 'case_sensitive', 'attribute'], [],
   function sortFilter(arr, reversed, caseSens, attr) {
     // Copy it
@@ -484,8 +427,6 @@ function string(obj) {
   return r.copySafeness(obj, obj);
 }
 
-exports.string = string;
-
 function striptags(input, preserveLinebreaks) {
   input = normalize(input, '');
   let tags = /<\/?([a-z][a-z0-9]*)\b[^>]*>|<!--[\s\S]*?-->/gi;
@@ -503,21 +444,15 @@ function striptags(input, preserveLinebreaks) {
   return r.copySafeness(input, res);
 }
 
-exports.striptags = striptags;
-
 function title(str) {
   str = normalize(str, '');
   let words = str.split(' ').map(word => capitalize(word));
   return r.copySafeness(str, words.join(' '));
 }
 
-exports.title = title;
-
 function trim(str) {
   return r.copySafeness(str, str.replace(/^\s*|\s*$/g, ''));
 }
-
-exports.trim = trim;
 
 function truncate(input, length, killwords, end) {
   var orig = input;
@@ -543,14 +478,10 @@ function truncate(input, length, killwords, end) {
   return r.copySafeness(orig, input);
 }
 
-exports.truncate = truncate;
-
 function upper(str) {
   str = normalize(str, '');
   return str.toUpperCase();
 }
-
-exports.upper = upper;
 
 function urlencode(obj) {
   var enc = encodeURIComponent;
@@ -561,8 +492,6 @@ function urlencode(obj) {
     return keyvals.map(([k, v]) => `${enc(k)}=${enc(v)}`).join('&');
   }
 }
-
-exports.urlencode = urlencode;
 
 // For the jinja regexp, see
 // https://github.com/mitsuhiko/jinja2/blob/f15b814dcba6aa12bc74d1f7d0c881d55f7126be/jinja2/utils.py#L20-L23
@@ -615,22 +544,16 @@ function urlize(str, length, nofollow) {
   return words.join('');
 }
 
-exports.urlize = urlize;
-
 function wordcount(str) {
   str = normalize(str, '');
   const words = (str) ? str.match(/\w+/g) : null;
   return (words) ? words.length : null;
 }
 
-exports.wordcount = wordcount;
-
 function float(val, def) {
   var res = parseFloat(val);
   return (isNaN(res)) ? def : res;
 }
-
-exports.float = float;
 
 const intFilter = r.makeMacro(
   ['value', 'default', 'base'],
@@ -641,8 +564,46 @@ const intFilter = r.makeMacro(
   }
 );
 
-exports.int = intFilter;
-
 // Aliases
-exports.d = exports.default;
-exports.e = exports.escape;
+
+export {
+  batch,
+  capitalize,
+  center,
+  default_ as default,
+  dictsort,
+  dump,
+  escape,
+  safe,
+  first,
+  forceescape,
+  groupby,
+  indent,
+  join,
+  last,
+  lengthFilter as length,
+  list,
+  lower,
+  nl2br,
+  random,
+  rejectattr,
+  selectattr,
+  replace,
+  reverse,
+  round,
+  slice,
+  sum,
+  string,
+  striptags,
+  title,
+  trim,
+  truncate,
+  upper,
+  urlencode,
+  urlize,
+  wordcount,
+  float,
+  intFilter as int,
+  default_ as d,
+  escape as e,
+};
