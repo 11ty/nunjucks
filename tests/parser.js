@@ -959,4 +959,60 @@ describe('parser', function() {
       [nodes.Root,
         [nodes.CallExtension, extensions[2], 'biz', null]]);
   });
+
+  describe('source ranges', function() {
+    const src = 'a{{ foo.bar }}b{% if x %}y{% endif %}';
+    let root;
+
+    function spanOf(source, node) {
+      return source.slice(node.startIndex, node.endIndex);
+    }
+
+    function span(node) {
+      return spanOf(src, node);
+    }
+
+    beforeEach(function() {
+      root = parser.parse(src);
+    });
+
+    it('should span the whole template on the root', function() {
+      expect(span(root)).toBe(src);
+    });
+
+    it('should span output and template data', function() {
+      expect(span(root.children[0])).toBe('a');
+      expect(span(root.children[0].children[0])).toBe('a');
+      expect(span(root.children[2])).toBe('b');
+    });
+
+    it('should span a variable output including its delimiters', function() {
+      expect(span(root.children[1])).toBe('{{ foo.bar }}');
+    });
+
+    it('should span a whole expression, not just its operator', function() {
+      const lookup = root.children[1].children[0];
+      expect(lookup.typename).toBe('LookupVal');
+      expect(span(lookup)).toBe('foo.bar');
+    });
+
+    it('should span a statement from its tag name to its end tag', function() {
+      const ifNode = root.children[3];
+      expect(ifNode.typename).toBe('If');
+      expect(span(ifNode)).toBe('if x %}y{% endif %}');
+      expect(span(ifNode.cond)).toBe('x');
+    });
+
+    it('should not let a pushed back token widen a range', function() {
+      const source = '{{ foo }} ';
+      const node = parser.parse(source).children[0];
+      expect(spanOf(source, node)).toBe('{{ foo }}');
+    });
+
+    it('should report end line and column across newlines', function() {
+      const node = parser.parse('{{ x }}\n\n{{ y }}').children[2];
+      expect([node.lineno, node.colno]).toEqual([2, 0]);
+      expect([node.endLineno, node.endColno]).toEqual([2, 7]);
+    });
+  });
 });

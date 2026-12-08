@@ -37,12 +37,18 @@ let TOKEN_NONE = 'none';
 let TOKEN_SYMBOL = 'symbol';
 let TOKEN_REGEX = 'regex';
 
+// Positions are zero-based; `index`/`endIndex` are absolute offsets into the
+// source and the `end*` fields are filled in by Tokenizer#nextToken.
 function token(type, value, lineno, colno) {
   return {
     type: type,
     value: value,
     lineno: lineno,
-    colno: colno
+    colno: colno,
+    index: undefined,
+    endLineno: undefined,
+    endColno: undefined,
+    endIndex: undefined
   };
 }
 
@@ -73,6 +79,32 @@ class Tokenizer {
   }
 
   nextToken() {
+    const index = this.index;
+    const tok = this._nextToken();
+
+    if (!tok) {
+      return tok;
+    }
+
+    // A recursive _nextToken (the lstripBlocks collapse) already recorded a
+    // start closer to the token itself, so don't widen it back out.
+    if (tok.index === undefined) {
+      tok.index = index;
+    }
+
+    tok.endLineno = this.lineno;
+    tok.endColno = this.colno;
+    tok.endIndex = this.index;
+
+    return tok;
+  }
+
+  // Positions are reported one-based here to match Parser#error.
+  _fail(msg, lineno = this.lineno, colno = this.colno) {
+    throw new lib.TemplateError(msg, lineno + 1, colno + 1);
+  }
+
+  _nextToken() {
     let lineno = this.lineno;
     let colno = this.colno;
     let tok;
@@ -239,7 +271,7 @@ class Tokenizer {
         } else if (tok) {
           return token(TOKEN_SYMBOL, tok, lineno, colno);
         } else {
-          throw new Error('Unexpected value while parsing: ' + tok);
+          this._fail('Unexpected value while parsing: ' + tok);
         }
       }
     } else {
@@ -303,7 +335,7 @@ class Tokenizer {
             break;
           } else if (this._matches(this.tags.COMMENT_END)) {
             if (!inComment) {
-              throw new Error('unexpected end of comment');
+              this._fail('unexpected end of comment');
             }
             tok += this._extractString(this.tags.COMMENT_END);
             break;
@@ -316,7 +348,7 @@ class Tokenizer {
         }
 
         if (data === null && inComment) {
-          throw new Error('expected end of comment, got end of file');
+          this._fail('expected end of comment, got end of file', lineno, colno);
         }
 
         return token(inComment ? TOKEN_COMMENT : TOKEN_DATA,
@@ -470,7 +502,7 @@ class Tokenizer {
     if (this.current() === '\n') {
       this.lineno--;
 
-      let idx = this.src.lastIndexOf('\n', this.index - 1);
+      let idx = this.str.lastIndexOf('\n', this.index - 1);
       if (idx === -1) {
         this.colno = this.index;
       } else {

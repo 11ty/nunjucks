@@ -10,6 +10,11 @@ class Parser extends Obj {
     this.breakOnBlocks = null;
     this.dropLeadingWhitespace = false;
 
+    // The last token actually consumed, and the one before it, so a node's
+    // range can stop at the right place after a peek or a push back.
+    this.lastToken = null;
+    this.prevToken = null;
+
     this.extensions = [];
   }
 
@@ -22,6 +27,7 @@ class Parser extends Obj {
       } else {
         tok = this.peeked;
         this.peeked = null;
+        this._consume(tok);
         return tok;
       }
     }
@@ -34,11 +40,26 @@ class Parser extends Obj {
       }
     }
 
+    this._consume(tok);
     return tok;
   }
 
+  _consume(tok) {
+    if (tok) {
+      this.prevToken = this.lastToken;
+      this.lastToken = tok;
+    }
+  }
+
   peekToken() {
-    this.peeked = this.peeked || this.nextToken();
+    if (!this.peeked) {
+      const lastToken = this.lastToken;
+      const prevToken = this.prevToken;
+      this.peeked = this.nextToken();
+      // A peek must not count as consuming the token.
+      this.lastToken = lastToken;
+      this.prevToken = prevToken;
+    }
     return this.peeked;
   }
 
@@ -47,6 +68,30 @@ class Parser extends Obj {
       throw new Error('pushToken: can only push one token on between reads');
     }
     this.peeked = tok;
+    if (tok) {
+      // The pushed back token is no longer consumed, so ranges must exclude it.
+      this.lastToken = this.prevToken;
+    }
+  }
+
+  // Give `node` the source range from `startTok` to the last consumed token.
+  setSpan(node, startTok) {
+    if (!node) {
+      return node;
+    }
+
+    if (startTok && node.startIndex === undefined) {
+      node.startIndex = startTok.index;
+    }
+
+    const endTok = this.lastToken;
+    if (endTok && node.endIndex === undefined) {
+      node.endLineno = endTok.endLineno;
+      node.endColno = endTok.endColno;
+      node.endIndex = endTok.endIndex;
+    }
+
+    return node;
   }
 
   error(msg, lineno, colno) {
@@ -599,6 +644,13 @@ class Parser extends Obj {
   }
 
   parseStatement() {
+    // Spans open at the tag name, not at `{%`, to match where statement nodes
+    // already report their lineno/colno.
+    const startTok = this.peekToken();
+    return this.setSpan(this._parseStatement(), startTok);
+  }
+
+  _parseStatement() {
     var tok = this.peekToken();
 
     if (tok.type !== lexer.TOKEN_SYMBOL) {
@@ -754,8 +806,8 @@ class Parser extends Obj {
   }
 
   parseExpression() {
-    var node = this.parseInlineIf();
-    return node;
+    const startTok = this.peekToken();
+    return this.setSpan(this.parseInlineIf(), startTok);
   }
 
   parseInlineIf() {
@@ -1304,11 +1356,10 @@ class Parser extends Obj {
           data = data.trimEnd();
         }
 
-        buf.push(new nodes.Output(tok.lineno,
-          tok.colno,
-          [new nodes.TemplateData(tok.lineno,
-            tok.colno,
-            data)]));
+        const templateData = this.setSpan(
+          new nodes.TemplateData(tok.lineno, tok.colno, data), tok);
+        buf.push(this.setSpan(
+          new nodes.Output(tok.lineno, tok.colno, [templateData]), tok));
       } else if (tok.type === lexer.TOKEN_BLOCK_START) {
         this.dropLeadingWhitespace = false;
         const n = this.parseStatement();
@@ -1320,7 +1371,8 @@ class Parser extends Obj {
         const e = this.parseExpression();
         this.dropLeadingWhitespace = false;
         this.advanceAfterVariableEnd();
-        buf.push(new nodes.Output(tok.lineno, tok.colno, [e]));
+        buf.push(this.setSpan(
+          new nodes.Output(tok.lineno, tok.colno, [e]), tok));
       } else if (tok.type === lexer.TOKEN_COMMENT) {
         this.dropLeadingWhitespace = tok.value.charAt(
           tok.value.length - this.tokens.tags.COMMENT_END.length - 1
@@ -1336,11 +1388,13 @@ class Parser extends Obj {
   }
 
   parse() {
-    return new nodes.NodeList(0, 0, this.parseNodes());
+    const startTok = this.peekToken();
+    return this.setSpan(new nodes.NodeList(0, 0, this.parseNodes()), startTok);
   }
 
   parseAsRoot() {
-    return new nodes.Root(0, 0, this.parseNodes());
+    const startTok = this.peekToken();
+    return this.setSpan(new nodes.Root(0, 0, this.parseNodes()), startTok);
   }
 }
 

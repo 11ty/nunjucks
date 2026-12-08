@@ -718,4 +718,55 @@ describe('lexer', function() {
         colno: 9,
       });
   });
+
+  it('should give every token an absolute source range', function() {
+    tmpl = 'a{{ foo }}b{# c #}{% if x %}y{% endif %}';
+    tokens = lexer.lex(tmpl);
+
+    while ((tok = tokens.nextToken())) {
+      expect(typeof tok.index).toBe('number');
+      expect(typeof tok.endIndex).toBe('number');
+      expect(tok.endIndex).toBeGreaterThan(tok.index);
+      expect(tmpl.slice(tok.index, tok.endIndex)).toBe(
+        tok.type === lexer.TOKEN_STRING ? `'${tok.value}'` : tok.value);
+    }
+  });
+
+  it('should track end line and column across newlines', function() {
+    tokens = lexer.lex('{{ x }}\nhi\n{{ y }}');
+
+    tok = tokens.nextToken();
+    expect(tok.type).toBe(lexer.TOKEN_VARIABLE_START);
+    expect([tok.lineno, tok.colno]).toEqual([0, 0]);
+    expect([tok.endLineno, tok.endColno]).toEqual([0, 2]);
+
+    hasTokens(tokens, lexer.TOKEN_SYMBOL, lexer.TOKEN_VARIABLE_END);
+
+    tok = tokens.nextToken();
+    expect(tok.type).toBe(lexer.TOKEN_DATA);
+    expect([tok.lineno, tok.colno]).toEqual([0, 7]);
+    expect([tok.endLineno, tok.endColno]).toEqual([2, 0]);
+  });
+
+  it('should throw a positioned TemplateError for an unterminated comment', function() {
+    expect(() => {
+      tokens = lexer.lex('hi\nthere {# oops');
+      while (tokens.nextToken()) { /* drain */ }
+    }).toThrow(expect.objectContaining({
+      name: 'Template render error',
+      lineno: 2,
+      colno: 7,
+    }));
+  });
+
+  it('should throw a positioned TemplateError for a stray comment end', function() {
+    expect(() => {
+      tokens = lexer.lex('hi\nthere #} oops');
+      while (tokens.nextToken()) { /* drain */ }
+    }).toThrow(expect.objectContaining({
+      name: 'Template render error',
+      lineno: 2,
+      colno: 7,
+    }));
+  });
 });

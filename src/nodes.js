@@ -15,6 +15,16 @@ class Node extends Obj {
     this.lineno = lineno;
     this.colno = colno;
 
+    // Source range the node was parsed from, filled in by the parser where it
+    // can and left undefined otherwise. startIndex/endIndex are absolute
+    // offsets; endLineno/endColno are zero-based like lineno/colno. startIndex
+    // is the first character of the node, so for an infix node such as
+    // LookupVal or BinOp it precedes the lineno/colno of the operator.
+    this.startIndex = undefined;
+    this.endLineno = undefined;
+    this.endColno = undefined;
+    this.endIndex = undefined;
+
     this.fields.forEach((field, i) => {
       // The first two args are line/col numbers, so offset by 2
       var val = arguments[i + 2];
