@@ -43,7 +43,6 @@ export default defineConfig([
     '**/coverage',
     '**/dist',
     '**/browser',
-    '**/docs',
     'tests/express-sample',
     'tests/express',
     'tests/browser',

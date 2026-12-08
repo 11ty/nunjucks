@@ -4,8 +4,5 @@ coverage
 .vitest-reports
 **/__screenshots__
 .#*
-docs/_site
-docs/files
 /browser
-.nyc_output
 /samples/express/js/templates.js

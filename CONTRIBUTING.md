@@ -46,7 +46,6 @@ When creating a pull request:
 
 - Write tests (see below).
 - Note user-facing changes in the [`CHANGELOG.md`](CHANGELOG.md) file.
-- Update the documentation (in [`docs/`](docs/)) as needed.
 
 
 ## Testing
