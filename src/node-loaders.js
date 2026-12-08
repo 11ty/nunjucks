@@ -48,10 +48,10 @@ class FileSystemLoader extends NodeLoader {
     for (let i = 0; i < paths.length; i++) {
       const basePath = path.resolve(paths[i]);
       const p = path.resolve(paths[i], name);
+      // A string prefix check would also match sibling directories like `_includes-secret`.
+      const rel = path.relative(basePath, p);
 
-      // Only allow the current directory and anything
-      // underneath it to be searched
-      if (p.indexOf(basePath) === 0 && fs.existsSync(p)) {
+      if (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel) && fs.existsSync(p)) {
         fullpath = p;
         break;
       }

@@ -86,6 +86,20 @@ describe('loader', function() {
         loader.getSource('simple-base.njk');
         expect(loaded).toBe('simple-base.njk');
       });
+
+      it('should not load templates outside the search path', function() {
+        var loader = new FileSystemLoader(templatesPath);
+        expect(loader.getSource('../templates-sibling/leak.njk')).toBe(null);
+        expect(loader.getSource('../loader.js')).toBe(null);
+        expect(loader.getSource(process.cwd() + '/tests/templates-sibling/leak.njk')).toBe(null);
+        expect(new FileSystemLoader('tests/templates-sibling').getSource('leak.njk').src).toBe('SIBLING\n');
+      });
+
+      it('should load templates in nested directories and from a root search path', function() {
+        var loader = new FileSystemLoader(templatesPath);
+        expect(loader.getSource('relative/../simple-base.njk')).not.toBe(null);
+        expect(new FileSystemLoader('/').getSource(process.cwd() + '/tests/templates/simple-base.njk')).not.toBe(null);
+      });
     });
   }
 
