@@ -22,7 +22,7 @@ A fork of Mozilla `nunjucks` with the following changes:
 
 ## Documentation
 
-Nunjucks info and documentation source is in [`/docs`](/docs) and publishes to https://mozilla.github.io/nunjucks/
+Use the upstream docs at https://mozilla.github.io/nunjucks/; differences in this fork are listed above.
 
 ## Browser Support
 
