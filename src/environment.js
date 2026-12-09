@@ -4,7 +4,7 @@ import * as filters from './filters.js';
 import { PrecompiledLoader } from './precompiled-loader.js';
 import * as tests from './tests.js';
 import { globals } from './globals.js';
-import { Obj, EmitterObj } from './object.js';
+import { EmitterObj } from './object.js';
 import * as runtimeExports from './runtime.js';
 
 // A mutable copy, because jinja-compat patches the lookups that compiled templates read from it.
@@ -328,8 +328,8 @@ class Environment extends EmitterObj {
   }
 }
 
-class Context extends Obj {
-  init(ctx, blocks, env) {
+class Context {
+  constructor(ctx, blocks, env) {
     // Has to be tied to an environment so we can tap into its globals.
     this.env = env || new Environment();
 
@@ -413,8 +413,8 @@ class Context extends Obj {
   }
 }
 
-class Template extends Obj {
-  init(src, env, path, eagerCompile) {
+class Template {
+  constructor(src, env, path, eagerCompile) {
     this.env = env || new Environment();
 
     if (lib.isObject(src)) {

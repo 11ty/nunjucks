@@ -56,15 +56,20 @@ function installCompat() {
   }
 
   if (nodes && Compiler && Parser) {
-    const Slice = nodes.Node.extend('Slice', {
-      fields: ['start', 'stop', 'step'],
-      init(lineno, colno, start, stop, step) {
-        start = start || new nodes.Literal(lineno, colno, null);
-        stop = stop || new nodes.Literal(lineno, colno, null);
-        step = step || new nodes.Literal(lineno, colno, 1);
-        this.parent(lineno, colno, start, stop, step);
+    class Slice extends nodes.Node {
+      static typename = 'Slice';
+      static fields = ['start', 'stop', 'step'];
+
+      constructor(lineno, colno, start, stop, step) {
+        super(
+          lineno,
+          colno,
+          start || new nodes.Literal(lineno, colno, null),
+          stop || new nodes.Literal(lineno, colno, null),
+          step || new nodes.Literal(lineno, colno, 1)
+        );
       }
-    });
+    }
 
     Compiler.prototype.assertType = function assertType(node) {
       if (node instanceof Slice) {

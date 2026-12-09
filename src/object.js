@@ -1,5 +1,3 @@
-// A simple class system, more documentation to come
-
 // A minimal event emitter, so the shared core runs in browsers without Node's `events` module.
 class EventEmitter {
   #listeners = new Map();
@@ -82,27 +80,7 @@ function extendClass(cls, name, props) {
   return subclass;
 }
 
-class Obj {
-  constructor(...args) {
-    // Unfortunately necessary for backwards compatibility
-    this.init(...args);
-  }
-
-  init() {}
-
-  get typename() {
-    return this.constructor.name;
-  }
-
-  static extend(name, props) {
-    if (typeof name === 'object') {
-      props = name;
-      name = 'anonymous';
-    }
-    return extendClass(this, name, props);
-  }
-}
-
+// Keeps the legacy `init()` and `extend()` API that custom loaders and environments use.
 class EmitterObj extends EventEmitter {
   constructor(...args) {
     super();
@@ -126,6 +104,5 @@ class EmitterObj extends EventEmitter {
 }
 
 export {
-  Obj,
   EmitterObj,
 };

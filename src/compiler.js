@@ -3,7 +3,6 @@ import * as transformer from './transformer.js';
 import * as nodes from './nodes.js';
 import { TemplateError } from './lib.js';
 import { Frame } from './runtime.js';
-import { Obj } from './object.js';
 
 // Reads `awaited` right after assignment, so nested or concurrent calls can't interleave with it.
 const AWAIT_IF_THENABLE = 'awaited && typeof awaited.then === "function" ? await awaited : awaited';
@@ -21,8 +20,8 @@ const compareOps = {
   '>=': '>='
 };
 
-class Compiler extends Obj {
-  init(templateName, throwOnUndefined) {
+class Compiler {
+  constructor(templateName, throwOnUndefined) {
     this.templateName = templateName;
     this.code = '';
     this.lastId = 0;

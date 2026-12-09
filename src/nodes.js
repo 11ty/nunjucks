@@ -1,5 +1,3 @@
-import { Obj } from './object.js';
-
 function traverseAndCheck(obj, type, results) {
   if (obj instanceof type) {
     results.push(obj);
@@ -10,8 +8,18 @@ function traverseAndCheck(obj, type, results) {
   }
 }
 
-class Node extends Obj {
-  init(lineno, colno, ...args) {
+class Node {
+  static typename = 'Node';
+  static fields = [];
+
+  constructor(lineno, colno, ...args) {
+    // Copying the statics onto each class prototype turns `typename`/`fields` reads into plain data reads, which are faster than these getters.
+    const proto = new.target.prototype;
+    if (!Object.hasOwn(proto, 'fields')) {
+      Object.defineProperty(proto, 'fields', { value: new.target.fields });
+      Object.defineProperty(proto, 'typename', { value: new.target.typename });
+    }
+
     this.lineno = lineno;
     this.colno = colno;
 
@@ -38,6 +46,14 @@ class Node extends Obj {
     });
   }
 
+  get typename() {
+    return this.constructor.typename;
+  }
+
+  get fields() {
+    return this.constructor.fields;
+  }
+
   findAll(type, results) {
     results = results || [];
 
@@ -59,19 +75,17 @@ class Node extends Obj {
 
 // Abstract nodes
 class Value extends Node {
-  get typename() { return 'Value'; }
-  get fields() {
-    return ['value'];
-  }
+  static typename = 'Value';
+  static fields = ['value'];
 }
 
 // Concrete nodes
 class NodeList extends Node {
-  get typename() { return 'NodeList'; }
-  get fields() { return ['children']; }
+  static typename = 'NodeList';
+  static fields = ['children'];
 
-  init(lineno, colno, nodes) {
-    super.init(lineno, colno, nodes || []);
+  constructor(lineno, colno, nodes) {
+    super(lineno, colno, nodes || []);
   }
 
   addChild(node) {
@@ -79,81 +93,83 @@ class NodeList extends Node {
   }
 }
 
-const Root = NodeList.extend('Root');
-const Literal = Value.extend('Literal');
-const Symbol = Value.extend('Symbol');
-const Group = NodeList.extend('Group');
-const ArrayNode = NodeList.extend('Array');
-const Pair = Node.extend('Pair', { fields: ['key', 'value'] });
-const Dict = NodeList.extend('Dict');
-const LookupVal = Node.extend('LookupVal', { fields: ['target', 'val'] });
-const If = Node.extend('If', { fields: ['cond', 'body', 'else_'] });
-const IfAsync = If.extend('IfAsync');
-const InlineIf = Node.extend('InlineIf', { fields: ['cond', 'body', 'else_'] });
-const For = Node.extend('For', { fields: ['arr', 'name', 'body', 'else_'] });
-const AsyncEach = For.extend('AsyncEach');
-const AsyncAll = For.extend('AsyncAll');
-const Macro = Node.extend('Macro', { fields: ['name', 'args', 'body'] });
-const Caller = Macro.extend('Caller');
-const Import = Node.extend('Import', { fields: ['template', 'target', 'withContext'] });
+class Root extends NodeList { static typename = 'Root'; }
+class Literal extends Value { static typename = 'Literal'; }
+class Symbol extends Value { static typename = 'Symbol'; }
+class Group extends NodeList { static typename = 'Group'; }
+class ArrayNode extends NodeList { static typename = 'Array'; }
+class Pair extends Node { static typename = 'Pair'; static fields = ['key', 'value']; }
+class Dict extends NodeList { static typename = 'Dict'; }
+class LookupVal extends Node { static typename = 'LookupVal'; static fields = ['target', 'val']; }
+class If extends Node { static typename = 'If'; static fields = ['cond', 'body', 'else_']; }
+class IfAsync extends If { static typename = 'IfAsync'; }
+class InlineIf extends Node { static typename = 'InlineIf'; static fields = ['cond', 'body', 'else_']; }
+class For extends Node { static typename = 'For'; static fields = ['arr', 'name', 'body', 'else_']; }
+class AsyncEach extends For { static typename = 'AsyncEach'; }
+class AsyncAll extends For { static typename = 'AsyncAll'; }
+class Macro extends Node { static typename = 'Macro'; static fields = ['name', 'args', 'body']; }
+class Caller extends Macro { static typename = 'Caller'; }
+class Import extends Node { static typename = 'Import'; static fields = ['template', 'target', 'withContext']; }
 
 class FromImport extends Node {
-  get typename() { return 'FromImport'; }
-  get fields() { return ['template', 'names', 'withContext']; }
+  static typename = 'FromImport';
+  static fields = ['template', 'names', 'withContext'];
 
-  init(lineno, colno, template, names, withContext) {
-    super.init(lineno, colno, template, names || new NodeList(), withContext);
+  constructor(lineno, colno, template, names, withContext) {
+    super(lineno, colno, template, names || new NodeList(), withContext);
   }
 }
 
-const FunCall = Node.extend('FunCall', { fields: ['name', 'args'] });
-const Filter = FunCall.extend('Filter');
-const KeywordArgs = Dict.extend('KeywordArgs');
-const Block = Node.extend('Block', { fields: ['name', 'body'] });
-const Super = Node.extend('Super', { fields: ['blockName', 'symbol'] });
-const TemplateRef = Node.extend('TemplateRef', { fields: ['template'] });
-const Extends = TemplateRef.extend('Extends');
-const Include = Node.extend('Include', { fields: ['template', 'ignoreMissing', 'data', 'only'] });
+class FunCall extends Node { static typename = 'FunCall'; static fields = ['name', 'args']; }
+class Filter extends FunCall { static typename = 'Filter'; }
+class KeywordArgs extends Dict { static typename = 'KeywordArgs'; }
+class Block extends Node { static typename = 'Block'; static fields = ['name', 'body']; }
+class Super extends Node { static typename = 'Super'; static fields = ['blockName', 'symbol']; }
+class TemplateRef extends Node { static typename = 'TemplateRef'; static fields = ['template']; }
+class Extends extends TemplateRef { static typename = 'Extends'; }
+class Include extends Node { static typename = 'Include'; static fields = ['template', 'ignoreMissing', 'data', 'only']; }
 // `body` is the capture block for `{% set x %}…{% endset %}` (null for the
 // `{% set x = expr %}` form). It is a declared field so the transformer
 // descends into it and lifts async filters inside the capture.
-const Set = Node.extend('Set', { fields: ['targets', 'value', 'body'] });
-const Switch = Node.extend('Switch', { fields: ['expr', 'cases', 'default'] });
-const Case = Node.extend('Case', { fields: ['cond', 'body'] });
-const Output = NodeList.extend('Output');
-const Capture = Node.extend('Capture', { fields: ['body'] });
-const TemplateData = Literal.extend('TemplateData');
-const UnaryOp = Node.extend('UnaryOp', { fields: ['target'] });
-const BinOp = Node.extend('BinOp', { fields: ['left', 'right'] });
-const In = BinOp.extend('In');
-const Is = BinOp.extend('Is');
-const Or = BinOp.extend('Or');
-const And = BinOp.extend('And');
-const Not = UnaryOp.extend('Not');
-const Add = BinOp.extend('Add');
-const Concat = BinOp.extend('Concat');
-const Sub = BinOp.extend('Sub');
-const Mul = BinOp.extend('Mul');
-const Div = BinOp.extend('Div');
-const FloorDiv = BinOp.extend('FloorDiv');
-const Mod = BinOp.extend('Mod');
-const Pow = BinOp.extend('Pow');
-const Neg = UnaryOp.extend('Neg');
-const Pos = UnaryOp.extend('Pos');
-const Compare = Node.extend('Compare', { fields: ['expr', 'ops'] });
-const CompareOperand = Node.extend('CompareOperand', { fields: ['expr', 'type'] });
-const CallExtension = Node.extend('CallExtension', {
-  init(ext, prop, args, contentArgs) {
-    this.parent();
+class Set extends Node { static typename = 'Set'; static fields = ['targets', 'value', 'body']; }
+class Switch extends Node { static typename = 'Switch'; static fields = ['expr', 'cases', 'default']; }
+class Case extends Node { static typename = 'Case'; static fields = ['cond', 'body']; }
+class Output extends NodeList { static typename = 'Output'; }
+class Capture extends Node { static typename = 'Capture'; static fields = ['body']; }
+class TemplateData extends Literal { static typename = 'TemplateData'; }
+class UnaryOp extends Node { static typename = 'UnaryOp'; static fields = ['target']; }
+class BinOp extends Node { static typename = 'BinOp'; static fields = ['left', 'right']; }
+class In extends BinOp { static typename = 'In'; }
+class Is extends BinOp { static typename = 'Is'; }
+class Or extends BinOp { static typename = 'Or'; }
+class And extends BinOp { static typename = 'And'; }
+class Not extends UnaryOp { static typename = 'Not'; }
+class Add extends BinOp { static typename = 'Add'; }
+class Concat extends BinOp { static typename = 'Concat'; }
+class Sub extends BinOp { static typename = 'Sub'; }
+class Mul extends BinOp { static typename = 'Mul'; }
+class Div extends BinOp { static typename = 'Div'; }
+class FloorDiv extends BinOp { static typename = 'FloorDiv'; }
+class Mod extends BinOp { static typename = 'Mod'; }
+class Pow extends BinOp { static typename = 'Pow'; }
+class Neg extends UnaryOp { static typename = 'Neg'; }
+class Pos extends UnaryOp { static typename = 'Pos'; }
+class Compare extends Node { static typename = 'Compare'; static fields = ['expr', 'ops']; }
+class CompareOperand extends Node { static typename = 'CompareOperand'; static fields = ['expr', 'type']; }
+class CallExtension extends Node {
+  static typename = 'CallExtension';
+  static fields = ['extName', 'prop', 'args', 'contentArgs'];
+
+  constructor(ext, prop, args, contentArgs) {
+    super();
     this.extName = ext.__name || ext;
     this.prop = prop;
     this.args = args || new NodeList();
     this.contentArgs = contentArgs || [];
     this.autoescape = ext.autoescape;
-  },
-  fields: ['extName', 'prop', 'args', 'contentArgs']
-});
-const CallExtensionAsync = CallExtension.extend('CallExtensionAsync');
+  }
+}
+class CallExtensionAsync extends CallExtension { static typename = 'CallExtensionAsync'; }
 
 // This is hacky, but this is just a debugging function anyway
 function print(str, indent, inline) {

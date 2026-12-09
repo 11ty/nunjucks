@@ -1,12 +1,11 @@
 import * as lexer from './lexer.js';
 import * as nodes from './nodes.js';
-import { Obj } from './object.js';
 import * as lib from './lib.js';
 
 const compareOps = new Set(['==', '===', '!=', '!==', '<', '>', '<=', '>=']);
 
-class Parser extends Obj {
-  init(tokens) {
+class Parser {
+  constructor(tokens) {
     this.tokens = tokens;
     this.peeked = null;
     this.breakOnBlocks = null;
