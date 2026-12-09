@@ -5,4 +5,3 @@ coverage
 **/__screenshots__
 .#*
 /browser
-/samples/express/js/templates.js

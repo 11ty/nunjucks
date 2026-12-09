@@ -3,7 +3,7 @@ import express from 'express';
 import request from 'supertest';
 import nunjucks from '../index.js';
 
-var VIEWS = path.join(import.meta.dirname, '../samples/express/views');
+var VIEWS = path.join(import.meta.dirname, 'templates/express');
 
 describe('express', function() {
   var app;
