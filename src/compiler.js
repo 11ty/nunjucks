@@ -1,3 +1,4 @@
+import { legacyExtend } from './object.js';
 import * as parser from './parser.js';
 import * as transformer from './transformer.js';
 import * as nodes from './nodes.js';
@@ -21,6 +22,10 @@ const compareOps = {
 };
 
 class Compiler {
+  static extend(name, props) {
+    return legacyExtend(this, name, props);
+  }
+
   constructor(templateName, throwOnUndefined) {
     this.templateName = templateName;
     this.code = '';

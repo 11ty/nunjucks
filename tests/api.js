@@ -13,6 +13,36 @@ describe('api', function() {
     expect(nunjucks.nodes.FilterAsync).toBe(nunjucks.nodes.Filter);
   });
 
+  it('should support the upstream extend() API for nodes', function() {
+    const {nodes} = nunjucks;
+    const Shout = nodes.Node.extend('Shout', { fields: ['body'] });
+    const node = new Shout(1, 2, new nodes.Symbol(1, 2, 'x'));
+    expect(node.typename).toBe('Shout');
+    expect(node.fields).toEqual(['body']);
+    expect(node.findAll(nodes.Symbol).length).toBe(1);
+
+    const MySymbol = nodes.Symbol.extend('MySymbol');
+    expect(new MySymbol(0, 0, 'v').value).toBe('v');
+  });
+
+  it('should support the upstream extend() API for Template, Parser and Compiler', async function() {
+    const Shouty = nunjucks.Template.extend('Shouty', {
+      init(src, env, name) {
+        this.parent(src, env, name);
+        this.tagged = true;
+      },
+      render(ctx) {
+        return this.parent(ctx).then((res) => res + '!');
+      },
+    });
+    const tmpl = new Shouty('Hi {{ a }}', new Environment([]));
+    expect(tmpl.tagged).toBe(true);
+    expect(await tmpl.render({ a: 1 })).toBe('Hi 1!');
+
+    expect(new (nunjucks.parser.Parser.extend({}))([])).toBeInstanceOf(nunjucks.parser.Parser);
+    expect(new (nunjucks.compiler.Compiler.extend('C', {}))('x')).toBeInstanceOf(nunjucks.compiler.Compiler);
+  });
+
   it('should always force compilation of parent template', async function() {
     var env = new Environment(new Loader(templatesPath));
 

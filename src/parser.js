@@ -1,3 +1,4 @@
+import { legacyExtend } from './object.js';
 import * as lexer from './lexer.js';
 import * as nodes from './nodes.js';
 import * as lib from './lib.js';
@@ -5,6 +6,10 @@ import * as lib from './lib.js';
 const compareOps = new Set(['==', '===', '!=', '!==', '<', '>', '<=', '>=']);
 
 class Parser {
+  static extend(name, props) {
+    return legacyExtend(this, name, props);
+  }
+
   constructor(tokens) {
     this.tokens = tokens;
     this.peeked = null;

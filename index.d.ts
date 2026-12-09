@@ -137,6 +137,7 @@ export interface Context {
 
 export class Template {
   constructor(src: string | { type: 'code' | 'string'; obj: any }, env?: Environment, path?: string, eagerCompile?: boolean);
+  static extend(name: string | object, props?: object): typeof Template;
   env: Environment;
   path: string | undefined;
 

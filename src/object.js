@@ -103,6 +103,27 @@ class EmitterObj extends EventEmitter {
   }
 }
 
+// Upstream-style `Cls.extend(name, props)` for plain classes; an `init` prop runs after the constructor, so its `this.parent()` is a no-op.
+function legacyExtend(cls, name, props) {
+  if (typeof name === 'object') {
+    props = name;
+    name = 'anonymous';
+  }
+  const { init, ...methods } = props || {};
+  const subclass = extendClass(cls, name, methods);
+  if (!init) {
+    return subclass;
+  }
+  const wrappedInit = parentWrap(() => {}, init);
+  return class extends subclass {
+    constructor(...args) {
+      super(...args);
+      wrappedInit.apply(this, args);
+    }
+  };
+}
+
 export {
   EmitterObj,
+  legacyExtend,
 };

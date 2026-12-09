@@ -1,3 +1,5 @@
+import { legacyExtend } from './object.js';
+
 function traverseAndCheck(obj, type, results) {
   if (obj instanceof type) {
     results.push(obj);
@@ -44,6 +46,15 @@ class Node {
 
       this[field] = val;
     });
+  }
+
+  // Upstream API for custom nodes: `Node.extend('Name', { fields: [...] })`.
+  static extend(name, props = {}) {
+    const { fields, ...methods } = props;
+    const subclass = legacyExtend(this, name, methods);
+    subclass.typename = name;
+    subclass.fields = fields || this.fields;
+    return subclass;
   }
 
   get typename() {
