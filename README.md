@@ -18,7 +18,7 @@ A fork of Mozilla `nunjucks` with the following changes:
 
 `npm install @11ty/nunjucks`
 
-(View the [CHANGELOG](https://github.com/mozilla/nunjucks/releases))
+(View the [CHANGELOG](CHANGELOG.md))
 
 ## Documentation
 
@@ -34,12 +34,14 @@ Run the tests with `npm test`.
 
 ## Get in touch
 
-If you have ideas or questions, or need help, you can reach us in the [#nunjucks:mozilla.org](https://matrix.to/#/#nunjucks:mozilla.org) room on [Matrix](https://wiki.mozilla.org/Matrix).
+For ideas, questions or bugs, open an issue at https://github.com/11ty/nunjucks/issues.
 
 ## Want to help?
 
 Contributions are always welcome! Before you submit an issue or pull request, please read our [contribution guidelines](CONTRIBUTING.md).
 
 ## Contributors
+
+Upstream `mozilla/nunjucks`:
 
 [![Contributors graph. Avatars provided by https://contrib.rocks](https://contrib.rocks/image?repo=mozilla/nunjucks)](https://github.com/mozilla/nunjucks/graphs/contributors)
