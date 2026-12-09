@@ -1,7 +1,7 @@
 {
   "name": "@11ty/nunjucks",
   "description": "A powerful templating engine with inheritance, asynchronous control, and more (jinja2 inspired)",
-  "version": "4.0.0-alpha.4",
+  "version": "4.0.0-alpha.5",
   "type": "module",
   "publishConfig": {
     "access": "public"
