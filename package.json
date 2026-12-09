@@ -14,6 +14,7 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "main": "index.js",
+  "types": "index.d.ts",
   "browser": "./browser.js",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -25,6 +26,7 @@
     "globals": "^17.14.0",
     "playwright": "^1.65.1",
     "supertest": "^7.3.2",
+    "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   },
@@ -32,12 +34,14 @@
     "lint": "eslint index.js browser.js src tests",
     "test:node": "vitest run --project node",
     "test:browser": "vitest run --project browser",
+    "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts",
     "test:watch": "vitest",
     "coverage": "vitest run --project node --coverage",
-    "test": "npm run lint && vitest run"
+    "test": "npm run lint && npm run test:types && vitest run"
   },
   "files": [
     "index.js",
+    "index.d.ts",
     "browser.js",
     "src/"
   ],
