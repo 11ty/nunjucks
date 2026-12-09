@@ -317,7 +317,6 @@ function fromIterator(arr) {
   }
 }
 
-export const keys = lib.keys;
 export const inOperator = lib.inOperator;
 
 export {

@@ -1,5 +1,4 @@
 // A simple class system, more documentation to come
-import * as lib from './lib.js';
 
 // A minimal event emitter, so the shared core runs in browsers without Node's `events` module.
 class EventEmitter {
@@ -68,7 +67,7 @@ function parentWrap(parent, prop) {
 function extendClass(cls, name, props) {
   props = props || {};
 
-  lib.keys(props).forEach(k => {
+  Object.keys(props).forEach(k => {
     props[k] = parentWrap(cls.prototype[k], props[k]);
   });
 
@@ -78,7 +77,7 @@ function extendClass(cls, name, props) {
     }
   }
 
-  lib._assign(subclass.prototype, props);
+  Object.assign(subclass.prototype, props);
 
   return subclass;
 }

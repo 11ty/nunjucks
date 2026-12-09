@@ -165,7 +165,7 @@ function join(arr, del, attr) {
   del = del || '';
 
   if (attr) {
-    arr = lib.map(arr, (v) => lib.safeGet(v, attr));
+    arr = arr.map((v) => lib.safeGet(v, attr));
   }
 
   return arr.join(del);
@@ -188,7 +188,7 @@ function lengthFilter(val) {
     }
     if (lib.isObject(value) && !r.isSafeString(value)) {
       // Objects (besides SafeStrings), non-primative Arrays
-      return lib.keys(value).length;
+      return Object.keys(value).length;
     }
     return value.length;
   }
@@ -199,7 +199,7 @@ function list(val) {
   if (lib.isString(val)) {
     return val.split('');
   } else if (lib.isObject(val)) {
-    return lib._entries(val || {}).map(([key, value]) => ({key, value}));
+    return Object.entries(val).map(([key, value]) => ({key, value}));
   } else if (Array.isArray(val)) {
     return val;
   } else {
@@ -234,7 +234,7 @@ function getSelectOrReject(expectedTestResult) {
     const context = this;
     const test = context.env.getTest(testName);
 
-    return lib.toArray(arr).filter(function examineTestResult(item) {
+    return Array.from(arr).filter(function examineTestResult(item) {
       return test.call(context, item, secondArg) === expectedTestResult;
     });
   }
@@ -330,7 +330,7 @@ function reverse(val) {
     arr = list(val);
   } else {
     // Copy it
-    arr = lib.map(val, v => v);
+    arr = Array.from(val ?? []);
   }
 
   arr.reverse();
@@ -382,7 +382,7 @@ function slice(arr, slices, fillWith) {
 
 function sum(arr, attr, start = 0) {
   if (attr) {
-    arr = lib.map(arr, (v) => lib.safeGet(v, attr));
+    arr = arr.map((v) => lib.safeGet(v, attr));
   }
 
   return start + arr.reduce((a, b) => a + b, 0);
@@ -392,7 +392,7 @@ export const sort = r.makeMacro(
   ['value', 'reverse', 'case_sensitive', 'attribute'], [],
   function sortFilter(arr, reversed, caseSens, attr) {
     // Copy it
-    let array = lib.map(arr, v => v);
+    let array = Array.from(arr ?? []);
     let getAttribute = lib.getAttrGetter(attr);
 
     array.sort((a, b) => {
@@ -499,7 +499,7 @@ function urlencode(obj) {
   if (lib.isString(obj)) {
     return enc(obj);
   } else {
-    let keyvals = (Array.isArray(obj)) ? obj : lib._entries(obj);
+    let keyvals = (Array.isArray(obj)) ? obj : Object.entries(obj);
     return keyvals.map(([k, v]) => `${enc(k)}=${enc(v)}`).join('&');
   }
 }

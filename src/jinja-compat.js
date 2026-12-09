@@ -92,12 +92,12 @@ function installCompat() {
       } catch (e) {
         const errState = getTokensState(this.tokens);
         const rethrow = () => {
-          lib._assign(this.tokens, errState);
+          Object.assign(this.tokens, errState);
           return e;
         };
 
         // Reset to state before original parseAggregate called
-        lib._assign(this.tokens, origState);
+        Object.assign(this.tokens, origState);
         this.peeked = false;
 
         const tok = this.peekToken();
@@ -222,13 +222,13 @@ function installCompat() {
   };
   const OBJECT_MEMBERS = {
     items() {
-      return lib._entries(this);
+      return Object.entries(this);
     },
     values() {
-      return lib._values(this);
+      return Object.values(this);
     },
     keys() {
-      return lib.keys(this);
+      return Object.keys(this);
     },
     get(key, def) {
       var output = this[key];
@@ -252,7 +252,7 @@ function installCompat() {
       return output;
     },
     popitem() {
-      const keys = lib.keys(this);
+      const keys = Object.keys(this);
       if (!keys.length) {
         throw new Error('KeyError');
       }
@@ -268,7 +268,7 @@ function installCompat() {
       return this[key];
     },
     update(kwargs) {
-      lib._assign(this, kwargs);
+      Object.assign(this, kwargs);
       return null; // Always returns None
     }
   };

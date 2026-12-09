@@ -3,6 +3,7 @@ import * as lib from './lib.js';
 let whitespaceChars = ' \n\t\r\u00A0';
 let delimChars = '()[]{}%*-+~/#,:|.<>=!';
 let intChars = '0123456789';
+const complexOps = new Set(['==', '===', '!=', '!==', '<=', '>=', '//', '**']);
 
 let BLOCK_START = '{%';
 let BLOCK_END = '%}';
@@ -172,17 +173,7 @@ class Tokenizer {
 
         // Check for flags.
         // The possible flags are according to https://developer.mozilla.org/en/docs/Web/JavaScript/Reference/Global_Objects/RegExp)
-        let POSSIBLE_FLAGS = ['g', 'i', 'm', 'y'];
-        let regexFlags = '';
-        while (!this.isFinished()) {
-          let isCurrentAFlag = POSSIBLE_FLAGS.indexOf(this.current()) !== -1;
-          if (isCurrentAFlag) {
-            regexFlags += this.current();
-            this.forward();
-          } else {
-            break;
-          }
-        }
+        let regexFlags = this._extract('gimy') || '';
 
         return token(TOKEN_REGEX, {
           body: regexBody,
@@ -191,16 +182,15 @@ class Tokenizer {
       } else if (delimChars.indexOf(cur) !== -1) {
         // We've hit a delimiter (a special char like a bracket)
         this.forward();
-        let complexOps = ['==', '===', '!=', '!==', '<=', '>=', '//', '**'];
         let curComplex = cur + this.current();
         let type;
 
-        if (lib.indexOf(complexOps, curComplex) !== -1) {
+        if (complexOps.has(curComplex)) {
           this.forward();
           cur = curComplex;
 
           // See if this is a strict equality/inequality comparator
-          if (lib.indexOf(complexOps, curComplex + this.current()) !== -1) {
+          if (complexOps.has(curComplex + this.current())) {
             cur = curComplex + this.current();
             this.forward();
           }
@@ -394,12 +384,7 @@ class Tokenizer {
   }
 
   _matches(str) {
-    if (this.index + str.length > this.len) {
-      return null;
-    }
-
-    let m = this.str.slice(this.index, this.index + str.length);
-    return m === str;
+    return this.str.startsWith(str, this.index);
   }
 
   _extractString(str) {
@@ -431,30 +416,27 @@ class Tokenizer {
       return null;
     }
 
-    let first = charString.indexOf(this.current());
-
-    // Only proceed if the first character doesn't meet our condition
-    if ((breakOnMatch && first === -1) ||
-      (!breakOnMatch && first !== -1)) {
-      let t = this.current();
-      this.forward();
-
-      // And pull out all the chars one at a time until we hit a
-      // breaking char
-      let idx = charString.indexOf(this.current());
-
-      while (((breakOnMatch && idx === -1) ||
-        (!breakOnMatch && idx !== -1)) && !this.isFinished()) {
-        t += this.current();
-        this.forward();
-
-        idx = charString.indexOf(this.current());
-      }
-
-      return t;
+    let end = this.index;
+    while (end < this.len && (charString.indexOf(this.str[end]) === -1) === breakOnMatch) {
+      end++;
     }
 
-    return '';
+    const t = this.str.slice(this.index, end);
+    this._advanceTo(end);
+    return t;
+  }
+
+  // Moves to `end` in one step, which is much faster than calling `forward` per character.
+  _advanceTo(end) {
+    let lastNewline = -1;
+    for (let i = this.index; i < end; i++) {
+      if (this.str.charCodeAt(i) === 10) {
+        this.lineno++;
+        lastNewline = i;
+      }
+    }
+    this.colno = lastNewline === -1 ? this.colno + end - this.index : end - lastNewline - 1;
+    this.index = end;
   }
 
   _extractRegex(regex) {
@@ -474,9 +456,7 @@ class Tokenizer {
   }
 
   forwardN(n) {
-    for (let i = 0; i < n; i++) {
-      this.forward();
-    }
+    this._advanceTo(Math.min(this.index + n, this.len));
   }
 
   forward() {
@@ -524,7 +504,7 @@ class Tokenizer {
   // currentStr returns what's left of the unparsed string
   currentStr() {
     if (!this.isFinished()) {
-      return this.str.substr(this.index);
+      return this.str.slice(this.index);
     }
     return '';
   }

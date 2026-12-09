@@ -1,4 +1,3 @@
-var ArrayProto = Array.prototype;
 var ObjProto = Object.prototype;
 
 var escapeTestRegex = /[&"'<>\\]/;
@@ -176,10 +175,6 @@ function escape(val) {
   return last < val.length ? out + val.slice(last) : out;
 }
 
-function isFunction(obj) {
-  return ObjProto.toString.call(obj) === '[object Function]';
-}
-
 function isString(obj) {
   return ObjProto.toString.call(obj) === '[object String]';
 }
@@ -233,7 +228,7 @@ function getAttrGetter(attribute) {
 
 function groupBy(obj, val, throwOnUndefined) {
   const result = {};
-  const iterator = isFunction(val) ? val : getAttrGetter(val);
+  const iterator = typeof val === 'function' ? val : getAttrGetter(val);
   for (let i = 0; i < obj.length; i++) {
     const value = obj[i];
     const key = iterator(value, i);
@@ -245,65 +240,9 @@ function groupBy(obj, val, throwOnUndefined) {
   return result;
 }
 
-function toArray(obj) {
-  return Array.prototype.slice.call(obj);
-}
-
-function without(array) {
-  const result = [];
-  if (!array) {
-    return result;
-  }
-  const length = array.length;
-  const contains = toArray(arguments).slice(1);
-  let index = -1;
-
-  while (++index < length) {
-    if (indexOf(contains, array[index]) === -1) {
-      result.push(array[index]);
-    }
-  }
-  return result;
-}
-
 // Native repeat throws a RangeError past the max string length instead of hanging; `ceil` keeps the old loop's rounding for fractional counts.
 function repeat(char_, n) {
   return n > 0 ? char_.repeat(Math.ceil(n)) : '';
-}
-
-function each(obj, func, context) {
-  if (obj == null) {
-    return;
-  }
-
-  if (ArrayProto.forEach && obj.forEach === ArrayProto.forEach) {
-    obj.forEach(func, context);
-  } else if (obj.length === +obj.length) {
-    for (let i = 0, l = obj.length; i < l; i++) {
-      func.call(context, obj[i], i, obj);
-    }
-  }
-}
-
-function map(obj, func) {
-  var results = [];
-  if (obj == null) {
-    return results;
-  }
-
-  if (ArrayProto.map && obj.map === ArrayProto.map) {
-    return obj.map(func);
-  }
-
-  for (let i = 0; i < obj.length; i++) {
-    results[results.length] = func(obj[i], i);
-  }
-
-  if (obj.length === +obj.length) {
-    results.length = obj.length;
-  }
-
-  return results;
 }
 
 function asyncIter(arr, iter, cb) {
@@ -320,36 +259,6 @@ function asyncIter(arr, iter, cb) {
   }
 
   next();
-}
-
-function indexOf(arr, searchElement, fromIndex) {
-  return Array.prototype.indexOf.call(arr || [], searchElement, fromIndex);
-}
-
-function keys_(obj) {
-  const arr = [];
-  for (let k in obj) {
-    if (hasOwnProp(obj, k)) {
-      arr.push(k);
-    }
-  }
-  return arr;
-}
-
-function _entries(obj) {
-  return keys_(obj).map((k) => [k, obj[k]]);
-}
-
-function _values(obj) {
-  return keys_(obj).map((k) => obj[k]);
-}
-
-function extend(obj1, obj2) {
-  obj1 = obj1 || {};
-  keys_(obj2).forEach(k => {
-    obj1[k] = obj2[k];
-  });
-  return obj1;
 }
 
 function inOperator(key, val) {
@@ -370,22 +279,11 @@ export {
   _prettifyError,
   TemplateError,
   escape,
-  isFunction,
   isString,
   isObject,
   getAttrGetter,
   groupBy,
-  toArray,
-  without,
   repeat,
-  each,
-  map,
   asyncIter,
-  indexOf,
-  keys_ as keys,
-  _entries,
-  _values,
-  extend as _assign,
-  extend,
   inOperator,
 };

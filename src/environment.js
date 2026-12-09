@@ -80,8 +80,8 @@ class Environment extends EmitterObj {
     this.extensions = {};
     this.extensionsList = [];
 
-    lib._entries(filters).forEach(([name, filter]) => this.addFilter(name, filter));
-    lib._entries(tests).forEach(([name, test]) => this.addTest(name, test));
+    Object.entries(filters).forEach(([name, filter]) => this.addFilter(name, filter));
+    Object.entries(tests).forEach(([name, test]) => this.addTest(name, test));
   }
 
   _initLoaders() {
@@ -119,7 +119,7 @@ class Environment extends EmitterObj {
       return;
     }
 
-    this.extensionsList = lib.without(this.extensionsList, extension);
+    this.extensionsList = this.extensionsList.filter((ext) => ext !== extension);
     delete this.extensions[name];
   }
 
@@ -199,13 +199,13 @@ class Environment extends EmitterObj {
       name = name.raw;
     }
 
-    if (lib.isFunction(parentName)) {
+    if (typeof parentName === 'function') {
       cb = parentName;
       parentName = null;
       eagerCompile = eagerCompile || false;
     }
 
-    if (lib.isFunction(eagerCompile)) {
+    if (typeof eagerCompile === 'function') {
       cb = eagerCompile;
       eagerCompile = false;
     }
@@ -300,7 +300,7 @@ class Environment extends EmitterObj {
   }
 
   render(name, ctx, cb) {
-    if (lib.isFunction(ctx)) {
+    if (typeof ctx === 'function') {
       cb = ctx;
       ctx = null;
     }
@@ -317,7 +317,7 @@ class Environment extends EmitterObj {
   }
 
   renderString(src, ctx, opts, cb) {
-    if (lib.isFunction(opts)) {
+    if (typeof opts === 'function') {
       cb = opts;
       opts = {};
     }
@@ -340,7 +340,7 @@ class Context extends Obj {
     this.blocks = {};
     this.exported = [];
 
-    lib.keys(blocks).forEach(name => {
+    Object.keys(blocks).forEach(name => {
       this.addBlock(name, blocks[name]);
     });
   }
@@ -388,7 +388,7 @@ class Context extends Obj {
   }
 
   getSuper(env, name, block, frame, runtime) {
-    var idx = lib.indexOf(this.blocks[name] || [], block);
+    var idx = (this.blocks[name] || []).indexOf(block);
     var blk = this.blocks[name][idx + 1];
     var context = this;
 
@@ -537,7 +537,7 @@ class Template extends Obj {
   _getBlocks(props) {
     var blocks = {};
 
-    lib.keys(props).forEach((k) => {
+    Object.keys(props).forEach((k) => {
       if (k.slice(0, 2) === 'b_') {
         blocks[k.slice(2)] = props[k];
       }

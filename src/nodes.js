@@ -26,8 +26,7 @@ class Node extends Obj {
     this.endIndex = undefined;
 
     this.fields.forEach((field, i) => {
-      // The first two args are line/col numbers, so offset by 2
-      var val = arguments[i + 2];
+      var val = args[i];
 
       // Fields should never be undefined, but null. It makes
       // testing easier to normalize values.

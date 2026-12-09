@@ -36,12 +36,12 @@ function _hasTokens(ws, tokens, types) {
   }
 }
 
-function hasTokens(tokens /* , types */) {
-  return _hasTokens(false, tokens, lib.toArray(arguments).slice(1));
+function hasTokens(tokens, ...types) {
+  return _hasTokens(false, tokens, types);
 }
 
-function hasTokensWithWS(tokens /* , types */) {
-  return _hasTokens(true, tokens, lib.toArray(arguments).slice(1));
+function hasTokensWithWS(tokens, ...types) {
+  return _hasTokens(true, tokens, types);
 }
 
 describe('lexer', function() {

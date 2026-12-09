@@ -3,6 +3,8 @@ import * as nodes from './nodes.js';
 import { Obj } from './object.js';
 import * as lib from './lib.js';
 
+const compareOps = new Set(['==', '===', '!=', '!==', '<', '>', '<=', '>=']);
+
 class Parser extends Obj {
   init(tokens) {
     this.tokens = tokens;
@@ -658,7 +660,7 @@ class Parser extends Obj {
     }
 
     if (this.breakOnBlocks &&
-      lib.indexOf(this.breakOnBlocks, tok.value) !== -1) {
+      this.breakOnBlocks.includes(tok.value)) {
       return null;
     }
 
@@ -698,7 +700,7 @@ class Parser extends Obj {
         if (this.extensions.length) {
           for (let i = 0; i < this.extensions.length; i++) {
             const ext = this.extensions[i];
-            if (lib.indexOf(ext.tags || [], tok.value) !== -1) {
+            if (ext.tags?.includes(tok.value)) {
               return ext.parse(this, nodes, lexer);
             }
           }
@@ -919,7 +921,6 @@ class Parser extends Obj {
   }
 
   parseCompare() {
-    const compareOps = ['==', '===', '!=', '!==', '<', '>', '<=', '>='];
     const expr = this.parseConcat();
     const ops = [];
 
@@ -928,7 +929,7 @@ class Parser extends Obj {
 
       if (!tok) {
         break;
-      } else if (compareOps.indexOf(tok.value) !== -1) {
+      } else if (compareOps.has(tok.value)) {
         ops.push(new nodes.CompareOperand(tok.lineno,
           tok.colno,
           this.parseConcat(),

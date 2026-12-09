@@ -1,6 +1,6 @@
 import nunjucks from '../index.js';
 
-const {lib, nodes, parser} = nunjucks;
+const {nodes, parser} = nunjucks;
 
 function _isAST(node1, node2) {
   // Compare ASTs
@@ -30,7 +30,7 @@ function _isAST(node1, node2) {
       } else if (Array.isArray(ofield) && Array.isArray(value)) {
         expect('num-children: ' + ofield.length).toBe('num-children: ' + value.length);
 
-        lib.each(ofield, function(v, i) {
+        ofield.forEach(function(v, i) {
           if (ofield[i] instanceof nodes.Node) {
             _isAST(ofield[i], value[i]);
           } else if (ofield[i] !== null && value[i] !== null) {
@@ -81,7 +81,7 @@ function toNodes(ast) {
   var Type = ast[0];
   // some nodes have fields (e.g. Compare.ops) which are plain arrays
   if (Type instanceof Array) {
-    return lib.map(ast, toNodes);
+    return ast.map(toNodes);
   }
   var F = function() {};
   F.prototype = Type.prototype;
@@ -89,10 +89,10 @@ function toNodes(ast) {
   var dummy = new F();
 
   if (dummy instanceof nodes.NodeList) {
-    return new Type(0, 0, lib.map(ast.slice(1), toNodes));
+    return new Type(0, 0, ast.slice(1).map(toNodes));
   } else if (dummy instanceof nodes.CallExtension) {
     return new Type(ast[1], ast[2], ast[3] ? toNodes(ast[3]) : ast[3],
-      Array.isArray(ast[4]) ? lib.map(ast[4], toNodes) : ast[4]);
+      Array.isArray(ast[4]) ? ast[4].map(toNodes) : ast[4]);
   } else {
     return new Type(0, 0,
       toNodes(ast[1]),
