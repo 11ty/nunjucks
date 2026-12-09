@@ -10,6 +10,8 @@ class Parser {
     this.peeked = null;
     this.breakOnBlocks = null;
     this.dropLeadingWhitespace = false;
+    // Tags still open, innermost last, so an end-of-file error can name the one left unclosed.
+    this.openTags = [];
 
     // The last token actually consumed, and the one before it, so a node's
     // range can stop at the right place after a peek or a push back.
@@ -97,9 +99,16 @@ class Parser {
 
   error(msg, lineno, colno) {
     if (lineno === undefined || colno === undefined) {
-      const tok = this.peekToken() || {};
-      lineno = tok.lineno;
-      colno = tok.colno;
+      const tok = this.peekToken();
+      const open = this.openTags[this.openTags.length - 1];
+      if (tok) {
+        lineno = tok.lineno;
+        colno = tok.colno;
+      } else if (open) {
+        msg += ` (unclosed ${open.label})`;
+        lineno = open.lineno;
+        colno = open.colno;
+      }
     }
     if (lineno !== undefined) {
       lineno += 1;
@@ -648,7 +657,15 @@ class Parser {
     // Spans open at the tag name, not at `{%`, to match where statement nodes
     // already report their lineno/colno.
     const startTok = this.peekToken();
-    return this.setSpan(this._parseStatement(), startTok);
+    const tags = this.tokens.tags;
+    this.openTags.push({
+      label: `${tags.BLOCK_START} ${startTok.value} ${tags.BLOCK_END}`,
+      lineno: startTok.lineno,
+      colno: startTok.colno,
+    });
+    const node = this._parseStatement();
+    this.openTags.pop();
+    return this.setSpan(node, startTok);
   }
 
   _parseStatement() {
@@ -1368,9 +1385,11 @@ class Parser {
         }
         buf.push(n);
       } else if (tok.type === lexer.TOKEN_VARIABLE_START) {
+        this.openTags.push({ label: this.tokens.tags.VARIABLE_START, lineno: tok.lineno, colno: tok.colno });
         const e = this.parseExpression();
         this.dropLeadingWhitespace = false;
         this.advanceAfterVariableEnd();
+        this.openTags.pop();
         buf.push(this.setSpan(
           new nodes.Output(tok.lineno, tok.colno, [e]), tok));
       } else if (tok.type === lexer.TOKEN_COMMENT) {

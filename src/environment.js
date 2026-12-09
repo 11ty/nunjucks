@@ -461,13 +461,7 @@ class Template {
       parentFrame = null;
     }
 
-    const promise = (async () => {
-      this.compile();
-      const context = new Context(ctx || {}, this.blocks, this.env);
-      const frame = parentFrame ? parentFrame.push(true) : new Frame();
-      frame.topLevel = true;
-      return this.rootRenderFunc(this.env, context, frame, globalRuntime);
-    })().catch((e) => {
+    const promise = this._render(ctx, parentFrame).catch((e) => {
       throw lib._prettifyError(this.path, this.env.opts.dev, e);
     });
 
@@ -476,6 +470,19 @@ class Template {
       return undefined;
     }
     return promise;
+  }
+
+  // Renders without formatting errors, so `{% include %}` can add its own position as an outer frame.
+  async _render(ctx, parentFrame) {
+    try {
+      this.compile();
+    } catch (e) {
+      throw globalRuntime.handleError(e, undefined, undefined, this.path);
+    }
+    const context = new Context(ctx || {}, this.blocks, this.env);
+    const frame = parentFrame ? parentFrame.push(true) : new Frame();
+    frame.topLevel = true;
+    return this.rootRenderFunc(this.env, context, frame, globalRuntime);
   }
 
   getExported(ctx, parentFrame, cb) {
@@ -490,7 +497,11 @@ class Template {
     }
 
     const promise = (async () => {
-      this.compile();
+      try {
+        this.compile();
+      } catch (e) {
+        throw globalRuntime.handleError(e, undefined, undefined, this.path);
+      }
       const frame = parentFrame ? parentFrame.push() : new Frame();
       frame.topLevel = true;
 

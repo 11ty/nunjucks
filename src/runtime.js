@@ -224,10 +224,10 @@ function suppressValue(val, autoescape) {
   return val;
 }
 
-function ensureDefined(val, lineno, colno) {
+function ensureDefined(val, lineno, colno, name) {
   if (val === null || val === undefined) {
     throw new lib.TemplateError(
-      'attempted to output null or undefined value',
+      `attempted to output null or undefined value${name ? `: ${name}` : ''}`,
       lineno + 1,
       colno + 1
     );
@@ -273,12 +273,27 @@ function contextOrFrameLookup(context, frame, name) {
     context.lookup(name);
 }
 
-function handleError(error, lineno, colno) {
-  if (error.lineno) {
-    return error;
-  } else {
-    return new lib.TemplateError(error, lineno, colno);
+// Positions an error in the template at `path`, or records `path` as an outer frame when it started elsewhere.
+function handleError(error, lineno, colno, path) {
+  if (!(error instanceof lib.TemplateError)) {
+    if (error.lineno) {
+      return error;
+    }
+    error = new lib.TemplateError(error, lineno, colno);
+  } else if (!error.lineno) {
+    error.lineno = lineno;
+    error.colno = colno;
   }
+
+  if (error.path === undefined) {
+    error.path = path;
+  } else {
+    const last = error.frames.length ? error.frames[error.frames.length - 1] : error;
+    if (last.path !== path) {
+      error.frames.push({ path, lineno, colno });
+    }
+  }
+  return error;
 }
 
 // Promisify env.getTemplate (which is callback/sync based).

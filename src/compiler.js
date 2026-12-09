@@ -93,7 +93,7 @@ class Compiler {
     }
 
     this._emitLine('} catch (e) {');
-    this._emitLine('  throw runtime.handleError(e, lineno, colno);');
+    this._emitLine(`  throw runtime.handleError(e, lineno, colno, ${this._templateName()});`);
     this._emitLine('}');
     this._emitLine('}');
     this.buffer = null;
@@ -768,7 +768,11 @@ class Compiler {
       'frame = ' + ((keepFrame) ? 'frame.push(true);' : 'new runtime.Frame();'),
       'kwargs = kwargs || {};',
       'if (Object.prototype.hasOwnProperty.call(kwargs, "caller")) {',
-      'frame.set("caller", kwargs.caller); }');
+      'frame.set("caller", kwargs.caller); }',
+      // Own position and catch, so errors point inside the macro, even when it was imported.
+      `var lineno = ${node.lineno + 1};`,
+      `var colno = ${node.colno + 1};`,
+      'try {');
 
     // Expose the arguments to the template. Don't need to use
     // random names because the function
@@ -798,6 +802,9 @@ class Compiler {
 
     this._emitLine('frame = ' + ((keepFrame) ? 'frame.pop();' : 'callerFrame;'));
     this._emitLine(`return new runtime.SafeString(${bufferId});`);
+    this._emitLine('} catch (e) {');
+    this._emitLine(`  throw runtime.handleError(e, lineno, colno, ${this._templateName()});`);
+    this._emitLine('}');
     this._emitLine('});');
     this._popBuffer();
 
@@ -893,6 +900,7 @@ class Compiler {
 
   compileBlock(node) {
     var id = this._tmpid();
+    this._emitLine(`${this._position(node)};`);
 
     // If we are executing outside a block (creating a top-level
     // block), we really don't want to execute its code because it
@@ -934,6 +942,7 @@ class Compiler {
     // `if`, so if this happens we need to capture the parent
     // template in the top-level scope
     this._emitLine(`parentTemplate = ${parentTemplateId};`);
+    this._emitLine('parentLineno = lineno, parentColno = colno;');
 
     this._emitLine(`for(var ${k} in parentTemplate.blocks) {`);
     this._emitLine(`context.addBlock(${k}, parentTemplate.blocks[${k}]);`);
@@ -956,7 +965,7 @@ class Compiler {
       }
       args = node.only ? `${target}, null` : `context.getVariables(), ${target}`;
     }
-    this._emitLine(`${this.buffer} += await ${id}.render(${args});`);
+    this._emitLine(`${this.buffer} += await ${id}._render(${args});`);
   }
 
   compileTemplateData(node, frame) {
@@ -981,6 +990,29 @@ class Compiler {
     this.buffer = buffer;
   }
 
+  // Source-like text for simple variable, lookup and call expressions, used to name them in errors.
+  _describeExpression(node) {
+    if (node instanceof nodes.Symbol) {
+      return node.value;
+    }
+    if (node instanceof nodes.FunCall && !(node instanceof nodes.Filter)) {
+      const name = this._describeExpression(node.name);
+      return name && `${name}()`;
+    }
+    if (node instanceof nodes.LookupVal) {
+      const target = this._describeExpression(node.target);
+      if (!target) {
+        return null;
+      }
+      const key = node.val instanceof nodes.Literal ? node.val.value : undefined;
+      if (typeof key === 'string' && /^[A-Za-z_$][\w$]*$/.test(key)) {
+        return `${target}.${key}`;
+      }
+      return `${target}[${key === undefined ? this._describeExpression(node.val) || '…' : JSON.stringify(key)}]`;
+    }
+    return null;
+  }
+
   compileOutput(node, frame) {
     const children = node.children;
     children.forEach(child => {
@@ -999,7 +1031,13 @@ class Compiler {
         }
         this.compile(child, frame);
         if (this.throwOnUndefined) {
-          this._emit(`,${node.lineno},${node.colno})`);
+          const name = this._describeExpression(child);
+          // Point at the start of `foo.bar()`, not at its last `.` or `(`.
+          let start = child;
+          while (start instanceof nodes.LookupVal || (start instanceof nodes.FunCall && !(start instanceof nodes.Filter))) {
+            start = start.target || start.name;
+          }
+          this._emit(`,${start.lineno},${start.colno}${name ? `,${JSON.stringify(name)}` : ''})`);
         }
         this._emit(', env.opts.autoescape);\n');
       }
@@ -1014,9 +1052,11 @@ class Compiler {
     frame = new Frame();
 
     this._emitFuncBegin(node, 'root');
-    this._emitLine('var parentTemplate = null;');
+    this._emitLine('var parentTemplate = null, parentLineno, parentColno;');
     this._compileChildren(node, frame);
     this._emitLine('if(parentTemplate) {');
+    // Errors from the parent template point back to the `{% extends %}` tag.
+    this._emitLine('lineno = parentLineno, colno = parentColno;');
     this._emitLine('return await parentTemplate.rootRenderFunc(env, context, frame, runtime);');
     this._emitLine('} else {');
     this._emitLine(`return ${this.buffer};`);

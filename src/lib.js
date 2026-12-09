@@ -110,32 +110,32 @@ function TemplateError(message, lineno, colno) {
 
   err.lineno = lineno;
   err.colno = colno;
-  err.firstUpdate = true;
+  err.path = undefined;
+  // Outer templates (include, import or macro call sites) the error passed through, innermost first.
+  err.frames = [];
+  const rawMessage = err.message;
 
   err.Update = function Update(path) {
-    let msg = '(' + (path || 'unknown path') + ')';
-
-    // only show lineno + colno next to path of template
-    // where error occurred
-    if (this.firstUpdate) {
-      if (this.lineno && this.colno) {
-        msg += ` [Line ${this.lineno}, Column ${this.colno}]`;
-      } else if (this.lineno) {
-        msg += ` [Line ${this.lineno}]`;
-      }
+    if (this.path === undefined) {
+      this.path = path;
     }
-
-    msg += '\n ';
-    if (this.firstUpdate) {
-      msg += ' ';
-    }
-
-    this.message = msg + (this.message || '');
-    this.firstUpdate = false;
+    const lines = [
+      `(${this.path || 'unknown path'})${_formatPosition(this.lineno, this.colno)}`,
+      `  ${rawMessage || ''}`,
+      ...this.frames.map((f) => `  from (${f.path || 'unknown path'})${_formatPosition(f.lineno, f.colno)}`),
+    ];
+    this.message = lines.join('\n');
     return this;
   };
 
   return err;
+}
+
+function _formatPosition(lineno, colno) {
+  if (lineno && colno) {
+    return ` [Line ${lineno}, Column ${colno}]`;
+  }
+  return lineno ? ` [Line ${lineno}]` : '';
 }
 
 if (Object.setPrototypeOf) {

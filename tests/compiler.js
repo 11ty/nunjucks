@@ -843,6 +843,98 @@ describe('compiler', function() {
     ].join('\n'));
   });
 
+  describe('error locations across templates', function() {
+    function createEnv(templates, opts) {
+      const env = new Environment({
+        getSource: (name) => (name in templates ? { src: templates[name], path: name, noCache: true } : null),
+      }, opts);
+      env.addFilter('boom', function() {
+        throw new Error('boom');
+      });
+      return env;
+    }
+
+    async function errorMessage(env, name) {
+      const err = await env.render(name, {}).catch((e) => e);
+      return err.message;
+    }
+
+    it('should point at the included template, then the include tag', async function() {
+      const env = createEnv({
+        'parent.njk': 'a\n  {% include "child.njk" %}',
+        'child.njk': 'b\n{{ 1 | boom }}',
+      });
+      expect(await errorMessage(env, 'parent.njk')).toBe([
+        '(child.njk) [Line 2, Column 8]',
+        '  Error: boom',
+        '  from (parent.njk) [Line 2, Column 6]',
+      ].join('\n'));
+    });
+
+    it('should point at a syntax error in an included template', async function() {
+      const env = createEnv({
+        'parent.njk': '{% include "child.njk" %}',
+        'child.njk': '{% if %}{% endif %}',
+      });
+      expect(await errorMessage(env, 'parent.njk')).toBe([
+        '(child.njk) [Line 1, Column 7]',
+        '  unexpected token: %}',
+        '  from (parent.njk) [Line 1, Column 4]',
+      ].join('\n'));
+    });
+
+    it('should point inside an imported macro, then at its call site', async function() {
+      const env = createEnv({
+        'page.njk': '{% import "macros.njk" as m %}\n{{ m.run() }}',
+        'macros.njk': '{% macro run() %}\n\n{{ 1 | boom }}{% endmacro %}',
+      });
+      expect(await errorMessage(env, 'page.njk')).toBe([
+        '(macros.njk) [Line 3, Column 8]',
+        '  Error: boom',
+        '  from (page.njk) [Line 2, Column 9]',
+      ].join('\n'));
+    });
+
+    it('should point inside a child block, then at the parent and extends tag', async function() {
+      const env = createEnv({
+        'child.njk': '{% extends "base.njk" %}{% block b %}\n{{ 1 | boom }}{% endblock %}',
+        'base.njk': 'x\n{% block b %}{% endblock %}',
+      });
+      expect(await errorMessage(env, 'child.njk')).toBe([
+        '(child.njk) [Line 2, Column 8]',
+        '  Error: boom',
+        '  from (base.njk) [Line 2, Column 4]',
+        '  from (child.njk) [Line 1, Column 4]',
+      ].join('\n'));
+    });
+
+    it('should name the unclosed tag at the end of the file', async function() {
+      const env = createEnv({
+        'for.njk': 'a\n{% for x in y %}{% if x %}{% endif %}',
+        'output.njk': 'a\n {{ x ',
+      });
+      expect(await errorMessage(env, 'for.njk')).toBe([
+        '(for.njk) [Line 2, Column 4]',
+        '  unexpected end of file (unclosed {% for %})',
+      ].join('\n'));
+      expect(await errorMessage(env, 'output.njk')).toBe([
+        '(output.njk) [Line 2, Column 2]',
+        '  expected variable end (unclosed {{)',
+      ].join('\n'));
+    });
+
+    it('should name the undefined value with throwOnUndefined', async function() {
+      const env = createEnv({
+        'page.njk': 'a\n  {{ foo.bar[x]() }}',
+      }, { throwOnUndefined: true });
+      const err = await env.render('page.njk', { foo: { bar: { k: () => null } }, x: 'k' }).catch((e) => e);
+      expect(err.message).toBe([
+        '(page.njk) [Line 2, Column 6]',
+        '  attempted to output null or undefined value: foo.bar[x]()',
+      ].join('\n'));
+    });
+  });
+
   it('should throw exceptions from included templates when called synchronously', async function() {
     await expect(render('{% include "broken-import.njk" %}', {str: 'abc'}))
       .rejects.toThrow(/template not found: doesnotexist/);
