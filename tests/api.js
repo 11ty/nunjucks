@@ -5,6 +5,14 @@ import { normEOL, Loader, templatesPath, isBrowser } from './util.js';
 const {Environment} = nunjucks;
 
 describe('api', function() {
+  // Build Awesome walks parsed templates with these base classes.
+  it('should export the base node classes', function() {
+    const root = nunjucks.parser.parse('{{ a.b + 1 }}');
+    expect(root.findAll(nunjucks.nodes.Value).length).toBeGreaterThan(0);
+    expect(root.findAll(nunjucks.nodes.BinOp).length).toBe(1);
+    expect(nunjucks.nodes.FilterAsync).toBe(nunjucks.nodes.Filter);
+  });
+
   it('should always force compilation of parent template', async function() {
     var env = new Environment(new Loader(templatesPath));
 
