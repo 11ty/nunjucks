@@ -271,7 +271,55 @@ function inOperator(key, val) {
     + key + '" in unexpected types.');
 }
 
+// Upstream helpers that plugins may still call; Nunjucks itself no longer uses them.
+const keys = (obj) => Object.keys(obj ?? {});
+const _entries = (obj) => Object.entries(obj ?? {});
+const _values = (obj) => Object.values(obj ?? {});
+const extend = (obj1, obj2) => Object.assign(obj1 || {}, obj2);
+const isArray = Array.isArray;
+const isFunction = (obj) => typeof obj === 'function';
+const indexOf = (arr, searchElement, fromIndex) => Array.prototype.indexOf.call(arr || [], searchElement, fromIndex);
+const toArray = (obj) => Array.prototype.slice.call(obj);
+const without = (array, ...values) => (array ? Array.prototype.filter.call(array, (v) => values.indexOf(v) === -1) : []);
+
+function each(obj, func, context) {
+  if (obj != null && obj.length === +obj.length) {
+    Array.prototype.forEach.call(obj, func, context);
+  }
+}
+
+function map(obj, func) {
+  return obj != null && obj.length === +obj.length ? Array.prototype.map.call(obj, func) : [];
+}
+
+function asyncFor(obj, iter, cb) {
+  const objKeys = keys(obj);
+  let i = -1;
+  function next() {
+    i++;
+    if (i < objKeys.length) {
+      iter(objKeys[i], obj[objKeys[i]], i, objKeys.length, next);
+    } else {
+      cb();
+    }
+  }
+  next();
+}
+
 export {
+  keys,
+  _entries,
+  _values,
+  extend,
+  extend as _assign,
+  isArray,
+  isFunction,
+  indexOf,
+  toArray,
+  without,
+  each,
+  map,
+  asyncFor,
   hasOwnProp,
   isUnsafeKey,
   isSafeMember,

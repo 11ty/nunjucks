@@ -13,6 +13,29 @@ describe('api', function() {
     expect(nunjucks.nodes.FilterAsync).toBe(nunjucks.nodes.Filter);
   });
 
+  it('should keep the upstream lib helpers', function() {
+    const {lib} = nunjucks;
+    expect(lib.keys(null)).toEqual([]);
+    expect(lib._entries({ a: 1 })).toEqual([['a', 1]]);
+    expect(lib._values({ a: 1 })).toEqual([1]);
+    expect(lib._assign).toBe(lib.extend);
+    expect(lib.extend({ a: 1 }, { b: 2 })).toEqual({ a: 1, b: 2 });
+    expect(lib.isArray([])).toBe(true);
+    expect(lib.isFunction(async () => {})).toBe(true);
+    expect(lib.indexOf(null, 1)).toBe(-1);
+    expect(lib.toArray('ab')).toEqual(['a', 'b']);
+    expect(lib.without([1, 2, 3, 1], 1, 3)).toEqual([2]);
+    expect(lib.map({ length: 2, 0: 'a', 1: 'b' }, (v, i) => v + i)).toEqual(['a0', 'b1']);
+
+    const seen = [];
+    lib.each([1, 2], (v) => seen.push(v));
+    lib.asyncFor({ x: 1 }, (k, v, i, len, next) => {
+      seen.push(k + v);
+      next();
+    }, () => seen.push('done'));
+    expect(seen).toEqual([1, 2, 'x1', 'done']);
+  });
+
   it('should support the upstream extend() API for nodes', function() {
     const {nodes} = nunjucks;
     const Shout = nodes.Node.extend('Shout', { fields: ['body'] });
