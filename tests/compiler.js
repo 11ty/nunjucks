@@ -476,6 +476,42 @@ describe('compiler', function() {
   runLoopTests('asyncEach');
   runLoopTests('asyncAll');
 
+  it('should run asyncAll iterations in parallel and keep output order', async function() {
+    const started = [];
+    let active = 0;
+    let maxActive = 0;
+    const opts = {
+      asyncFilters: {
+        delay: function(val, ms, cb) {
+          started.push(val);
+          active++;
+          maxActive = Math.max(maxActive, active);
+          setTimeout(() => {
+            active--;
+            cb(null, val);
+          }, ms);
+        }
+      }
+    };
+
+    const res = await render(
+      '{% asyncAll i in [3, 1, 2] %}{% set x = i | delay(i * 5) %}{{ loop.index }}:{{ x }}{% if loop.last %}!{% endif %} {% endall %}',
+      {}, opts);
+    expect(res).toBe('1:3 2:1 3:2! ');
+    expect(started).toEqual([3, 1, 2]);
+    expect(maxActive).toBe(3);
+
+    const res2 = await render(
+      '{% asyncAll k, v in obj %}{{ k }}={{ v | delay(1) }};{% endall %}',
+      { obj: { a: 1, b: 2 } }, opts);
+    expect(res2).toBe('a=1;b=2;');
+
+    const res3 = await render(
+      '{% asyncAll a, b in [[1, 2], [3, 4]] %}{{ a | delay(2) }}{{ b }},{% endall %}',
+      {}, opts);
+    expect(res3).toBe('12,34,');
+  });
+
   it('should allow overriding var with none inside nested scope', function() {
     equal(
       '{% set var = "foo" %}' +

@@ -721,15 +721,109 @@ class Compiler {
     this._emitLine('frame = frame.pop();');
   }
 
-  // Under async/await, {% asyncEach %}/{% asyncAll %} compile to the same
-  // plain for-loop as {% for %}: awaits in the body suspend inline and the
-  // loop iterates sequentially. (asyncAll is no longer parallel.)
+  // Under async/await, {% asyncEach %} compiles to the same sequential loop as {% for %}.
   compileAsyncEach(node, frame) {
     this.compileFor(node, frame);
   }
 
+  // Emits `parts = await Promise.all(...)` with one async function per item; each isolates `set` writes so parallel iterations cannot race on shared variables.
+  _emitAsyncAllIterations(node, frame, parts, parentFrame, i, len, bindItem) {
+    const buf = this._tmpid();
+    const prevBuffer = this.buffer;
+    this.buffer = buf;
+
+    this._emitLines(
+      `${parts} = await Promise.all(Array.from({length: ${len}}, async (_, ${i}) => {`,
+      `var frame = ${parentFrame}.push(true);`,
+      `var lineno = ${node.lineno + 1};`,
+      `var colno = ${node.colno + 1};`,
+      'var awaited;',
+      `var ${buf} = "";`,
+      'try {');
+
+    bindItem();
+    this._emitLoopBindings(node, null, i, len);
+    this.compile(node.body, frame);
+
+    this._emitLines(
+      `return ${buf};`,
+      '} catch (e) {',
+      `  throw runtime.handleError(e, lineno, colno, ${this._templateName()});`,
+      '}',
+      '}));');
+
+    this.buffer = prevBuffer;
+  }
+
+  // Like {% for %}, but iterations run in parallel and their output is joined in order.
   compileAsyncAll(node, frame) {
-    this.compileFor(node, frame);
+    const i = this._tmpid();
+    const len = this._tmpid();
+    const arr = this._tmpid();
+    const parts = this._tmpid();
+    const parentFrame = this._tmpid();
+    frame = frame.push();
+
+    this._emitLine('frame = frame.push();');
+    this._emitLine(`var ${parentFrame} = frame;`);
+    this._emitLine(`var ${len};`);
+
+    this._emit(`var ${arr} = `);
+    this._compileExpression(node.arr, frame);
+    this._emitLine(';');
+
+    this._emitLine(`if(${arr}) {`);
+    this._emitLine(`${arr} = runtime.fromIterator(${arr});`);
+    this._emitLine(`var ${parts};`);
+
+    if (node.name instanceof nodes.Array) {
+      this._emitLine(`if(Array.isArray(${arr})) {`);
+      this._emitLine(`${len} = ${arr}.length;`);
+      this._emitAsyncAllIterations(node, frame, parts, parentFrame, i, len, () => {
+        node.name.children.forEach((child, u) => {
+          const tid = this._tmpid();
+          this._emitLine(`var ${tid} = ${arr}[${i}][${u}];`);
+          this._emitLine(`frame.set("${child.value}", ${tid});`);
+          frame.set(child.value, tid);
+        });
+      });
+
+      this._emitLine('} else {');
+      const [key, val] = node.name.children;
+      const keys = this._tmpid();
+      const k = this._tmpid();
+      const v = this._tmpid();
+      this._emitLine(`var ${keys} = Object.keys(${arr});`);
+      this._emitLine(`${len} = ${keys}.length;`);
+      this._emitAsyncAllIterations(node, frame, parts, parentFrame, i, len, () => {
+        frame.set(key.value, k);
+        frame.set(val.value, v);
+        this._emitLine(`var ${k} = ${keys}[${i}];`);
+        this._emitLine(`var ${v} = ${arr}[${k}];`);
+        this._emitLine(`frame.set("${key.value}", ${k});`);
+        this._emitLine(`frame.set("${val.value}", ${v});`);
+      });
+      this._emitLine('}');
+    } else {
+      const v = this._tmpid();
+      frame.set(node.name.value, v);
+      this._emitLine(`${len} = ${arr}.length || 0;`);
+      this._emitAsyncAllIterations(node, frame, parts, parentFrame, i, len, () => {
+        this._emitLine(`var ${v} = ${arr}[${i}];`);
+        this._emitLine(`frame.set("${node.name.value}", ${v});`);
+      });
+    }
+
+    this._emitLine(`${this.buffer} += ${parts}.join("");`);
+    this._emitLine('}');
+
+    if (node.else_) {
+      this._emitLine('if (!' + len + ') {');
+      this.compile(node.else_, frame);
+      this._emitLine('}');
+    }
+
+    this._emitLine('frame = frame.pop();');
   }
 
   _compileMacro(node, frame) {
